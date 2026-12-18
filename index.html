@@ -127,6 +127,15 @@ body.placing #cross{display:block}
 .wx{background:var(--bg2);border-radius:12px;padding:10px;margin:8px 0;font-size:.92rem}
 .wx .d{display:flex;gap:12px;flex-wrap:wrap}
 h3{font-size:1rem;margin:14px 0 4px}
+.strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:2px -14px 10px;padding:0 14px}
+.strip>a,.strip>.aer{flex:none;width:80%;max-width:340px;height:180px;border-radius:14px;overflow:hidden;position:relative;scroll-snap-align:start;background:var(--bg2)}
+.strip>a>img{width:100%;height:100%;object-fit:cover;display:block}
+.strip span{position:absolute;left:0;right:0;bottom:0;padding:16px 10px 6px;font-size:.72rem;color:#fff;background:linear-gradient(transparent,#000b)}
+.aer>div{position:absolute;left:50%;top:50%;width:768px;height:768px}
+.aer>div>img{position:absolute;width:256px;height:256px}
+.aer>i{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;border-radius:50%;background:#e4572e;border:3px solid #fff;box-shadow:0 0 0 2px #0006}
+.lc{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;vertical-align:-7px;margin:0 6px 0 2px;border:2px solid #fff;box-shadow:0 1px 3px #0005}.lc svg{width:64%;height:64%}
+.help div{display:flex;gap:10px;align-items:center;margin:8px 0}
 .photo{display:flex;gap:10px;align-items:center;margin:6px 0}.photo img{width:96px;height:96px;object-fit:cover;border-radius:12px;flex:none}
 textarea,.field{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);font-size:16px}
 textarea{min-height:70px}
@@ -160,6 +169,7 @@ label.l{display:block;font-weight:600;margin:10px 0 4px}
     <label for="key">Clave de eBird</label>
     <input id="key" autocomplete="off" placeholder="Pega la clave">
     <p class="mut" style="margin:4px 0">Gratis en ebird.org/api/keygen. Solo se guarda en este móvil.</p>
+    <div class="act"><button type="button" id="helpBtn">Cómo se usa</button></div>
     <div class="act"><button type="button" id="cancel">Cancelar</button><button id="save">Guardar</button></div>
   </form>
 </div>
@@ -275,9 +285,13 @@ const L_ = {
   sp: L.layerGroup().addTo(map),
   bike: L.layerGroup().addTo(map)
 };
+// Layer names carry the same icon the layer shows on the map
+const lc = (color, glyph, sq) => `<span class="lc" style="background:${color};border-radius:${sq ? '6px' : '50%'}">${svg(glyph)}</span>`;
 L.control.layers(bases, {
-  'Sitios de aves': L_.hot, 'Rarezas': L_.rare, 'Autocaravana': L_.vans, 'Campings': L_.camps,
-  'Puntos de vaciado': L_.dumps, 'Observatorios': L_.hides, 'Mis sitios': L_.mine
+  [lc('#e4572e', G.bird) + 'Sitios de aves']: L_.hot, [lc('#d4a017', G.star) + 'Rarezas']: L_.rare,
+  [lc('#2b6cb0', G.van('#2b6cb0'), 1) + 'Autocaravana']: L_.vans, [lc('#0f766e', G.tent, 1) + 'Campings']: L_.camps,
+  [lc('#5a67d8', G.drop) + 'Puntos de vaciado']: L_.dumps, [lc('#8a5a2b', G.bino) + 'Observatorios']: L_.hides,
+  [lc('#1f7a4d', G.flag) + 'Mis sitios']: L_.mine
 }, { position: 'topright' }).addTo(map);
 
 // Entity registry: every clickable thing on the map has an id here
@@ -532,6 +546,7 @@ function openCard(title, html, ent = null) {
   $('card').classList.add('open'); $('sheet').classList.remove('open');
   $('cardBody').querySelectorAll('[data-wx]').forEach(loadWeather);
   $('cardBody').querySelectorAll('[data-photo]').forEach(loadPhoto);
+  $('cardBody').querySelectorAll('[data-strip]').forEach(loadStrip);
 }
 function closeCard() { $('card').classList.remove('open'); cardEnt = null; }
 const yes = v => v && v !== 'no';
@@ -574,16 +589,16 @@ function openEnt(id) {
   if (e.kind === 'obs') return cardObs(e);
   if (e.kind === 'custom') return cardCustom(e);
   const title = e.kind === 'hide' ? 'Observatorio de aves' : 'Punto de vaciado';
-  openCard(e.name || title, `<p class="mut">${title} · ${fromMe(e)}</p>${tagsHtml(vanTags(e.tags))}
-    <div class="btns"><a class="btn pri" href="${bikeLink(e)}">${svg(G.bike, 'ic')} Ir en bici</a><a class="btn" href="${carLink(e, e.name)}">Ir en coche</a><a class="btn" href="https://www.openstreetmap.org/${esc(e.id)}">Más datos</a></div>${personal(e)}`, e);
+  openCard(e.name || title, `${strip(e)}<p class="mut">${title} · ${fromMe(e)}</p>${tagsHtml(vanTags(e.tags))}
+    <div class="btns"><button class="btn pri" data-route="${esc(e.id)}">${svg(G.bike, 'ic')} Ruta en bici</button><a class="btn" href="${bikeLink(e)}">Navegar</a><a class="btn" href="${carLink(e, e.name)}">Ir en coche</a><a class="btn" href="https://www.openstreetmap.org/${esc(e.id)}">Más datos</a></div>${personal(e)}`, e);
 }
 function cardHot(h) {
   const a = activity[h.id], van = near(h, data.vans.concat(data.camps || [], mine.custom.filter(c => c.type === 'van')), 1)[0];
   const hides = data.hides.filter(x => distKm(h, x) <= 1.5), rares = data.notable.filter(o => o.locId === h.id);
-  openCard(h.name, `<p class="mut">${fromMe(h)}${me ? ' · ' : ''}última visita ${fmtAgo(h.lastObs)}</p>
+  openCard(h.name, `${strip(h)}<p class="mut">${fromMe(h)}${me ? ' · ' : ''}última visita ${fmtAgo(h.lastObs)}</p>
     <div class="facts"><div><b>${h.species}</b><span>especies en total</span></div><div><b id="actN">${a ? a.n : '…'}</b><span>últimos ${cfg.back} días</span></div><div><b>${rares.length}</b><span>rarezas recientes</span></div></div>
     ${rares.length ? `<p><span class="badge b-rare">RAREZA</span> ${rares.map(o => esc(o.name)).join(', ')}</p>` : ''}
-    <div class="btns"><a class="btn pri" href="${bikeLink(h)}">${svg(G.bike, 'ic')} Ir en bici</a><a class="btn" href="${carLink(h, h.name)}">Ir en autocaravana</a><a class="btn" href="https://ebird.org/hotspot/${encodeURIComponent(h.id)}">Ficha eBird</a></div>
+    <div class="btns"><button class="btn pri" data-route="${esc(h.id)}">${svg(G.bike, 'ic')} Ruta en bici</button><a class="btn" href="${bikeLink(h)}">Navegar</a><a class="btn" href="${carLink(h, h.name)}">Ir en autocaravana</a><a class="btn" href="https://ebird.org/hotspot/${encodeURIComponent(h.id)}">Ficha eBird</a></div>
     ${wxBox(h)}
     <p>Autocaravana más cerca: ${van ? `<a href="#" data-open="${esc(van.x.id)}">${esc(van.x.name || 'Sin nombre')}</a> · ${fmtKm(van.d)}` : 'ninguna en la zona buscada'}</p>
     <p>Observatorios a menos de 1,5 km: ${hides.length ? hides.map(x => esc(x.name || 'Observatorio') + (x.tags.wheelchair ? ` (silla de ruedas: ${esc(x.tags.wheelchair)})` : '')).join(', ') : 'ninguno'}</p>
@@ -604,7 +619,7 @@ function cardHot(h) {
 let hsTimer; const drawHotspotsSoon = () => { clearTimeout(hsTimer); hsTimer = setTimeout(drawHotspots, 800); };
 function cardVan(v) {
   const hs = near(v, data.hotspots, 5);
-  openCard(v.name || 'Sitio para autocaravana', `<p class="mut">${fromMe(v)}</p>${tagsHtml(vanTags(v.tags))}
+  openCard(v.name || 'Sitio para autocaravana', `${strip(v)}<p class="mut">${fromMe(v)}</p>${tagsHtml(vanTags(v.tags))}
     ${v.tags.website ? `<p><a href="${esc(v.tags.website)}">Web del sitio</a></p>` : ''}
     <div class="btns"><a class="btn pri" href="${carLink(v, v.name)}">Ir en autocaravana</a><a class="btn" href="https://www.openstreetmap.org/${esc(v.id)}">Más datos</a></div>
     ${wxBox(v)}
@@ -616,13 +631,13 @@ function cardObs(o) {
   openCard(o.name, `<div class="photo" data-photo="${esc(o.sci)}"></div>
     <p><i>${esc(o.sci)}</i>${o.rare ? ' <span class="badge b-rare">RAREZA</span>' : ''}${o.reviewed === false ? ' <span class="badge b-unrev">sin revisar</span>' : ''}</p>
     <div class="facts"><div><b>${esc(o.count || '–')}</b><span>ejemplares</span></div><div><b>${fmtAgo(o.date)}</b><span>${esc((o.date || '').slice(0, 16))}</span></div><div><b>${me ? fmtKm(distKm(me, o)) : '–'}</b><span>de ti</span></div></div>
-    <p>${esc(o.place)}${ents[o.locId] ? ` · <a href="#" data-open="${esc(o.locId)}">ver sitio</a>` : ''}</p>
-    <div class="btns"><a class="btn pri" href="${bikeLink(o)}">${svg(G.bike, 'ic')} Ir en bici</a><a class="btn" href="${carLink(o, o.place)}">Ir en autocaravana</a>
+    ${strip(o)}<p>${esc(o.place)}${ents[o.locId] ? ` · <a href="#" data-open="${esc(o.locId)}">ver sitio</a>` : ''}</p>
+    <div class="btns"><button class="btn pri" data-route="${esc(o.id)}">${svg(G.bike, 'ic')} Ruta en bici</button><a class="btn" href="${bikeLink(o)}">Navegar</a><a class="btn" href="${carLink(o, o.place)}">Ir en autocaravana</a>
     <button class="btn${seen ? ' on' : ''}" data-seen="${esc(o.sci)}" data-refresh="1">${seen ? '✓ En mi lista' : 'La he visto'}</button></div>
     <div class="btns"><a class="btn" href="https://ebird.org/species/${encodeURIComponent(o.code)}">Especie en eBird (fotos y cantos)</a>${o.sub ? `<a class="btn" href="https://ebird.org/checklist/${encodeURIComponent(o.sub)}">Lista original</a>` : ''}<button class="btn" data-sp="${esc(o.code)}">Dónde más se ha visto</button></div>`, o);
 }
 function cardCustom(c) {
-  openCard(c.name, `<p class="mut">Sitio tuyo · ${c.type === 'van' ? 'pernocta' : c.type === 'bird' ? 'aves' : 'otro'}${me ? ' · ' + fromMe(c) : ''}</p>
+  openCard(c.name, `${strip(c)}<p class="mut">Sitio tuyo · ${c.type === 'van' ? 'pernocta' : c.type === 'bird' ? 'aves' : 'otro'}${me ? ' · ' + fromMe(c) : ''}</p>
     <div class="btns"><a class="btn pri" href="${c.type === 'van' ? carLink(c, c.name) : bikeLink(c)}">Ir aquí</a><button class="btn" data-del="${esc(c.id)}">Borrar sitio</button></div>
     ${wxBox(c)}${c.type === 'van' ? bikeBox(c) : ''}${personal(c)}`, c);
 }
@@ -649,6 +664,40 @@ async function loadWeather(el) {
       <span class="mut">Amanece ${hm(d.sunrise[0])} · anochece ${hm(d.sunset[0])}</span>`;
   } catch { el.textContent = 'No se pudo cargar el tiempo.'; }
 }
+// Aerial view: 3x3 satellite tiles centred on the place (same imagery as the Satélite layer)
+function aerial(p) {
+  const z = 17, n = 2 ** z * 256, s = Math.sin(toRad(p.lat));
+  const x = (p.lng + 180) / 360 * n, y = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n;
+  const tx = Math.floor(x / 256), ty = Math.floor(y / 256);
+  let tiles = '';
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++)
+    tiles += `<img src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty + j}/${tx + i}" style="left:${(i + 1) * 256}px;top:${(j + 1) * 256}px" alt="" crossorigin="anonymous">`;
+  return `<div class="aer"><div style="margin-left:${-(x - (tx - 1) * 256)}px;margin-top:${-(y - (ty - 1) * 256)}px">${tiles}</div><i></i><span>Vista aérea · Esri</span></div>`;
+}
+// Photos taken near the place, from Wikimedia Commons (free licences, author credited)
+const photoCache = {};
+const BAD_PHOTO = /\b(ISS\d+|view of earth|map|mapa|plano|logo|escut|coat of arms|diagram|signature|firma)\b|\.(svg|pdf|tiff?|gif|djvu)$/i;
+async function placePhotos(p) {
+  const k = p.lat.toFixed(4) + ',' + p.lng.toFixed(4);
+  if (!photoCache[k]) {
+    const u = `https://commons.wikimedia.org/w/api.php?action=query&generator=geosearch&ggscoord=${p.lat}|${p.lng}&ggsradius=400&ggsnamespace=6&ggslimit=20&prop=imageinfo&iiprop=url|extmetadata|mime&iiurlwidth=640&format=json&origin=*`;
+    const j = await (await fetch(u)).json();
+    photoCache[k] = Object.values(j.query?.pages || {})
+      .filter(x => /image\/(jpeg|png|webp)/.test(x.imageinfo?.[0]?.mime || '') && !BAD_PHOTO.test(x.title))
+      .sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).slice(0, 6)
+      .map(x => { const i = x.imageinfo[0], m = i.extmetadata || {}; return { src: i.thumburl || i.url, page: i.descriptionurl, by: (m.Artist?.value || '').replace(/<[^>]+>/g, '').trim(), lic: m.LicenseShortName?.value || '' }; });
+  }
+  return photoCache[k];
+}
+async function loadStrip(el) {
+  const [lat, lng] = el.dataset.strip.split(',').map(Number);
+  try {
+    const ph = await placePhotos({ lat, lng });
+    el.insertAdjacentHTML('beforeend', ph.map(x => `<a href="${esc(x.page)}"><img src="${esc(x.src)}" alt="" loading="lazy"><span>Foto: ${esc(x.by.slice(0, 40) || 'Wikimedia Commons')}${x.lic ? ' · ' + esc(x.lic) : ''}</span></a>`).join(''));
+  } catch {}
+}
+const strip = p => `<div class="strip" data-strip="${p.lat},${p.lng}">${aerial(p)}</div>`;
+
 async function loadPhoto(el) {
   const sci = el.dataset.photo.replace(/ /g, '_');
   for (const lang of [cfg.locale === 'en' ? 'en' : cfg.locale, 'es', 'en']) {
@@ -688,6 +737,23 @@ async function showSpecies(code) {
     $('chipTxt').textContent = `${name}: ${j.length} sitios (30 días)`; $('chip').classList.add('on');
     status('');
   } catch (err) { status(err.message, 5000); }
+}
+
+// ================= Bike route (OpenStreetMap bike routing, FOSSGIS server) =================
+async function bikeRoute(e) {
+  if (!e) return;
+  const from = me || data.center || ref();
+  status('Calculando ruta en bici…', 0);
+  try {
+    const j = await (await fetch(`https://routing.openstreetmap.de/routed-bike/route/v1/driving/${from.lng},${from.lat};${e.lng},${e.lat}?overview=full&geometries=geojson`)).json();
+    const rt = j.routes?.[0]; if (!rt) throw new Error();
+    L_.bike.clearLayers();
+    const line = L.polyline(rt.geometry.coordinates.map(([x, y]) => [y, x]), { color: '#1f7a4d', weight: 6, opacity: .9 }).addTo(L_.bike);
+    closeCard(); $('sheet').classList.remove('open');
+    map.fitBounds(line.getBounds(), { paddingTopLeft: [30, 110], paddingBottomRight: [30, 90] });
+    $('chipTxt').textContent = `En bici: ${fmtKm(rt.distance / 1000)} · ${Math.round(rt.duration / 60)} min${me ? '' : ' (desde el centro del mapa)'}`;
+    $('chip').classList.add('on'); status('');
+  } catch { status('No se pudo calcular la ruta en bici ahora', 5000); }
 }
 
 // ================= Bike radius =================
@@ -733,7 +799,7 @@ function importLifeList(text) {
 
 // ================= Events =================
 document.addEventListener('click', async ev => {
-  const t = ev.target.closest('[data-open],[data-seen],[data-sp],[data-fav],[data-visit],[data-bike],[data-del],[data-tab],[data-sort],[data-targets],[data-share]');
+  const t = ev.target.closest('[data-open],[data-seen],[data-sp],[data-fav],[data-visit],[data-bike],[data-del],[data-tab],[data-sort],[data-targets],[data-share],[data-route]');
   if (!t) return;
   if (t.tagName === 'A') ev.preventDefault();
   const d = t.dataset;
@@ -744,6 +810,7 @@ document.addEventListener('click', async ev => {
   }
   if (d.open) { openEnt(d.open); const e = ents[d.open]; if (e) map.setView([e.lat, e.lng], Math.max(map.getZoom(), 13)); return; }
   if (d.sp) return showSpecies(d.sp);
+  if (d.route) return bikeRoute(ents[d.route]);
   if (d.targets) {
     const box = $('targetBox'); box.textContent = 'Cargando…'; t.disabled = true;
     try {
@@ -822,9 +889,24 @@ $('cardBody').addEventListener('click', ev => {
   }
 });
 $('cardClose').addEventListener('click', closeCard);
+function openHelp() {
+  const row = (icon, txt) => `<div>${icon}<span>${txt}</span></div>`;
+  openCard('Cómo se usa', `<div class="help">
+    ${row(lc('#c0392b', G.bird), 'Sitios para ver aves. Cuanto más rojo, más especies se han visto estos días; gris = sin datos recientes.')}
+    ${row(lc('#d4a017', G.star), 'Rareza: una especie poco habitual vista hace poco.')}
+    ${row(lc('#2b6cb0', G.van('#2b6cb0'), 1), 'Área o parking para autocaravana.')}
+    ${row(lc('#0f766e', G.tent, 1), 'Camping que admite autocaravanas.')}
+    ${row(lc('#8a5a2b', G.bino), 'Observatorio (hide) para ver aves.')}
+    ${row(lc('#5a67d8', G.drop), 'Punto de vaciado y agua.')}
+    <p>Toca cualquier icono para ver fotos del sitio, el tiempo, qué se ha visto y la <b>ruta en bici</b>.</p>
+    <p>Abajo: <b>Cerca</b> (sitios por distancia, actividad u hoy), <b>Rarezas</b>, <b>Especies</b> de la zona y <b>Míos</b> (favoritos, notas y tu lista).</p>
+    <p>Arriba: busca una especie para ver dónde se ha visto; el botón de capas muestra u oculta cada tipo de icono y cambia a satélite o relieve.</p>
+    <p>El botón <b>＋</b> guarda un sitio tuyo (por ejemplo, un buen sitio para dormir).</p></div>`);
+}
+$('helpBtn').addEventListener('click', () => { $('settings').classList.remove('open'); openHelp(); });
 $('sppFilter').addEventListener('input', renderSpp);
 $('onlyMissing').addEventListener('click', e => { onlyMissing = !onlyMissing; e.target.classList.toggle('on', onlyMissing); renderSpp(); });
-$('chip').addEventListener('click', () => { L_.sp.clearLayers(); $('chip').classList.remove('on'); });
+$('chip').addEventListener('click', () => { L_.sp.clearLayers(); L_.bike.clearLayers(); $('chip').classList.remove('on'); });
 $('q').addEventListener('change', () => {
   const v = $('q').value.trim().toLowerCase(); if (!v) return;
   const s = data.species.find(x => x.name.toLowerCase() === v) || data.species.find(x => x.name.toLowerCase().includes(v) || x.sci.toLowerCase().includes(v));
@@ -882,6 +964,7 @@ for (const c of mine.custom) reg(c);
 for (const f of Object.values(mine.favs)) if (!ents[f.id]) reg(f);
 if (data.center) refreshUI();   // cached data shows instantly, also offline
 if (!cfg.key) openSettings();
+else if (!LS.get('helpSeen', 0)) { LS.set('helpSeen', 1); setTimeout(openHelp, 1200); }   // first time only
 locate(true);
 }
 </script>
