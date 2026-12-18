@@ -458,7 +458,7 @@ function renderMine() {
   $('tMine').textContent = favs.length + mine.custom.length;
   $('lMine').innerHTML = `
     <h3>Mi lista de especies: ${seenN}</h3>
-    <p class="mut" style="margin:2px 0">Marca especies como vistas en «Especies» o en las fichas, o importa tu lista de vida de eBird (en ebird.org → Mi eBird → Lista de vida → Descargar CSV).</p>
+    <p class="mut" style="margin:2px 0">Marca especies como vistas en «Especies» o en las fichas, o importa tus datos de eBird (en ebird.org → Mi eBird → «Descargar mis datos»; te llega un CSV).</p>
     <div class="tools"><label class="pill" style="cursor:pointer">Importar CSV<input type="file" id="importCsv" accept=".csv,text/csv,text/plain" hidden></label><button class="pill" id="copyBackup">Copiar copia de seguridad</button><button class="pill" id="restoreBackup">Restaurar</button></div>
     <h3>Favoritos (${favs.length})</h3>
     ${favs.map(f => `<div class="row" data-open="${esc(f.id)}">${dotFor(ents[f.id] || f)}<div class="t">${esc(f.name || 'Sin nombre')}${mine.visited[f.id] ? ' ✓' : ''}<small>${mine.notes[f.id] ? esc(mine.notes[f.id].slice(0, 80)) : ''}</small></div><small>${fmtKm(distKm(r, f))}</small></div>`).join('') || '<p class="mut">Toca ★ en cualquier ficha para guardarla aquí.</p>'}
