@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BirdMap">
+<meta name="theme-color" content="#1f3d2b">
+<title>BirdMap</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15181a);--ink:light-dark(#15181a,#eef1ee);--mut:light-dark(#5b6560,#9aa59f);--line:light-dark(#dde3df,#2c3330);--acc:#1f7a4d;--hot:#e4572e;--van:#2b6cb0;--hide:#8a5a2b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,system-ui,sans-serif}
+#map{position:fixed;inset:0}
+.bar{position:fixed;z-index:1000;left:0;right:0;top:0;display:flex;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;pointer-events:none}
+.bar button,.fab{pointer-events:auto;border:0;border-radius:22px;min-height:44px;padding:0 16px;font:600 15px system-ui;background:var(--bg);color:var(--ink);box-shadow:0 2px 8px #0004}
+.bar .grow{flex:1}
+#status{pointer-events:none;position:fixed;z-index:1000;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 60px);background:#000c;color:#fff;padding:6px 12px;border-radius:14px;font-size:13px;display:none;max-width:90vw;text-align:center}
+#sheet{position:fixed;z-index:1000;left:0;right:0;bottom:0;max-height:45vh;background:var(--bg);border-radius:16px 16px 0 0;box-shadow:0 -2px 12px #0004;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);transform:translateY(calc(100% - 52px));transition:transform .25s}
+#sheet.open{transform:none}
+#sheetHead{min-height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-weight:600;cursor:pointer}
+#list{overflow-y:auto;padding:0 8px 8px}
+.row{display:flex;gap:10px;align-items:center;padding:10px 8px;border-top:1px solid var(--line);cursor:pointer}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.row .t{flex:1}.row small{color:var(--mut);display:block}
+.pop h3{margin:0 0 4px;font-size:16px}.pop p{margin:4px 0}.pop .m{color:var(--mut);font-size:13px}
+.pop .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pop .btns a,.pop .btns button{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:none;color:var(--acc);font:600 13px system-ui;text-decoration:none;cursor:pointer}
+.pop ul{margin:6px 0;padding-left:18px;max-height:180px;overflow:auto}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.tags span{background:light-dark(#eef3ef,#232a26);border-radius:6px;padding:2px 6px;font-size:12px}
+#settings{position:fixed;z-index:2000;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:16px}
+#settings.open{display:flex}
+#settings form{background:var(--bg);border-radius:14px;padding:18px;width:100%;max-width:420px}
+#settings label{display:block;margin:10px 0 4px;font-weight:600}
+#settings input,#settings select{width:100%;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+#settings .hint{color:var(--mut);font-size:13px}
+#settings .act{display:flex;gap:8px;margin-top:16px}#settings .act button{flex:1;min-height:44px;border:0;border-radius:10px;font:600 15px system-ui}
+#save{background:var(--acc);color:#fff}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--bg);color:var(--ink)}
+.leaflet-control-layers{background:var(--bg);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="bar">
+  <button id="btnLocate" aria-label="Centrar en mi posición">◎</button>
+  <button id="btnHere" class="grow">Buscar en esta zona</button>
+  <button id="btnSettings" aria-label="Ajustes">⚙</button>
+</div>
+<div id="status"></div>
+<div id="sheet">
+  <div id="sheetHead"><span id="sheetTitle">Cerca</span><span id="sheetToggle">▲</span></div>
+  <div id="list"></div>
+</div>
+<div id="settings">
+  <form id="setForm">
+    <h2 style="margin:0 0 6px">Ajustes</h2>
+    <label for="key">Clave de eBird</label>
+    <input id="key" autocomplete="off" placeholder="Pega la clave">
+    <div class="hint">Gratis en <a href="https://ebird.org/api/keygen">ebird.org/api/keygen</a>. Solo se guarda en este móvil.</div>
+    <label for="radius">Radio de búsqueda (km, máx. 50)</label>
+    <input id="radius" type="number" min="1" max="50" value="20">
+    <label for="back">Avistamientos recientes (días, máx. 30)</label>
+    <input id="back" type="number" min="1" max="30" value="14">
+    <label for="locale">Idioma de los nombres de especies</label>
+    <select id="locale"><option value="es">Castellano</option><option value="ca">Català</option><option value="en">English</option></select>
+    <div class="act"><button type="button" id="cancel">Cancelar</button><button id="save">Guardar</button></div>
+  </form>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+// ---------- Config & storage ----------
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('birdmap.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('birdmap.' + k, JSON.stringify(v)); } catch {} }
+};
+const cfg = Object.assign({ key: '', radius: 20, back: 14, locale: 'es' }, LS.get('cfg', {}));
+const EBIRD = 'https://api.ebird.org/v2';
+// Public Overpass mirrors, tried in order (the main one is often overloaded)
+const OVERPASS = ['https://overpass.kumi.systems/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+
+// ---------- Helpers ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const toRad = d => d * Math.PI / 180;
+function distKm(a, b) {
+  const dLat = toRad(b.lat - a.lat), dLng = toRad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+const fmtKm = km => km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1) + ' km';
+let statusTimer;
+function status(msg, ms = 3000) {
+  const el = $('status'); el.textContent = msg; el.style.display = msg ? 'block' : 'none';
+  clearTimeout(statusTimer); if (msg && ms) statusTimer = setTimeout(() => el.style.display = 'none', ms);
+}
+const bikeLink = p => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=bicycling`;
+const appleLink = (p, n) => `https://maps.apple.com/?daddr=${p.lat},${p.lng}&q=${encodeURIComponent(n || 'Destination')}`;
+
+// Species count -> colour (more species = warmer)
+function hotColor(n) {
+  if (n >= 200) return '#c0392b';
+  if (n >= 120) return '#e4572e';
+  if (n >= 60) return '#f39c12';
+  if (n >= 20) return '#f1c40f';
+  return '#95a5a6';
+}
+
+// ---------- Map ----------
+const last = LS.get('lastCenter', { lat: 41.39, lng: 2.17 });
+const map = L.map('map', { zoomControl: false }).setView([last.lat, last.lng], 11);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19, attribution: '© OpenStreetMap contributors · Bird data © eBird'
+}).addTo(map);
+
+const layers = {
+  hotspots: L.layerGroup().addTo(map),
+  vans: L.layerGroup().addTo(map),
+  dumps: L.layerGroup().addTo(map),
+  hides: L.layerGroup().addTo(map)
+};
+L.control.layers(null, {
+  'Sitios de aves (eBird)': layers.hotspots,
+  'Áreas y parkings autocaravana': layers.vans,
+  'Puntos de vaciado': layers.dumps,
+  'Observatorios de aves': layers.hides
+}, { position: 'topright' }).addTo(map);
+
+let me = null, meMarker = null, meCircle = null;
+let data = LS.get('lastData', { hotspots: [], vans: [], dumps: [], hides: [], center: null });
+
+// ---------- Geolocation ----------
+function locate(andSearch) {
+  if (!navigator.geolocation) { status('Ubicación no disponible'); return; }
+  status('Buscando tu posición…', 0);
+  navigator.geolocation.getCurrentPosition(pos => {
+    me = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+    drawMe(pos.coords.accuracy);
+    map.setView([me.lat, me.lng], 12);
+    status('');
+    if (andSearch) search(me);
+  }, err => {
+    status('No se pudo obtener tu posición. Activa la ubicación para Safari en Ajustes del iPhone.', 7000);
+    if (andSearch && data.center) render();
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+}
+function drawMe(acc) {
+  if (!me) return;
+  if (!meMarker) {
+    meMarker = L.circleMarker([me.lat, me.lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#0a84ff', fillOpacity: 1 }).addTo(map);
+    meCircle = L.circle([me.lat, me.lng], { radius: acc || 30, color: '#0a84ff', weight: 1, fillOpacity: .1 }).addTo(map);
+  } else {
+    meMarker.setLatLng([me.lat, me.lng]); meCircle.setLatLng([me.lat, me.lng]).setRadius(acc || 30);
+  }
+}
+if (navigator.geolocation) {
+  navigator.geolocation.watchPosition(p => {
+    me = { lat: p.coords.latitude, lng: p.coords.longitude }; drawMe(p.coords.accuracy);
+  }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
+}
+
+// ---------- Data fetching ----------
+async function fetchHotspots(c) {
+  if (!cfg.key) return null;
+  const url = `${EBIRD}/ref/hotspot/geo?lat=${c.lat.toFixed(2)}&lng=${c.lng.toFixed(2)}&dist=${cfg.radius}&fmt=json`;
+  const r = await fetch(url, { headers: { 'X-eBirdApiToken': cfg.key } });
+  if (!r.ok) throw new Error('eBird ' + r.status + (r.status === 403 ? ' (clave no válida)' : ''));
+  return (await r.json()).map(h => ({
+    id: h.locId, name: h.locName, lat: h.lat, lng: h.lng,
+    species: h.numSpeciesAllTime || 0, lastObs: h.latestObsDt || null
+  }));
+}
+
+async function fetchOSM(c) {
+  const R = Math.round(cfg.radius * 1000), a = `(around:${R},${c.lat},${c.lng})`;
+  const q = `[out:json][timeout:60];(
+    nwr["tourism"="caravan_site"]${a};
+    nwr["amenity"="parking"]["motorhome"~"yes|designated"]${a};
+    nwr["amenity"="sanitary_dump_station"]${a};
+    nwr["leisure"="bird_hide"]${a};
+  );out center tags;`;
+  let els = null;
+  for (const url of OVERPASS) {
+    try {
+      const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+      const txt = await r.text();
+      if (r.ok && txt.startsWith('{')) { els = JSON.parse(txt).elements || []; break; }
+    } catch {}
+  }
+  if (!els) throw new Error('OpenStreetMap no responde, prueba más tarde');
+  const out = { vans: [], dumps: [], hides: [] };
+  for (const e of els) {
+    const lat = e.lat ?? e.center?.lat, lng = e.lon ?? e.center?.lon, t = e.tags || {};
+    if (lat == null) continue;
+    const item = { id: e.type + '/' + e.id, lat, lng, tags: t, name: t.name || '' };
+    if (t.leisure === 'bird_hide') out.hides.push(item);
+    else if (t.amenity === 'sanitary_dump_station') out.dumps.push(item);
+    else out.vans.push(item);
+  }
+  return out;
+}
+
+async function fetchRecent(locId) {
+  const url = `${EBIRD}/data/obs/${encodeURIComponent(locId)}/recent?back=${cfg.back}&sppLocale=${cfg.locale}`;
+  const r = await fetch(url, { headers: { 'X-eBirdApiToken': cfg.key } });
+  if (!r.ok) throw new Error('eBird ' + r.status);
+  return r.json();
+}
+
+async function search(c) {
+  LS.set('lastCenter', c);
+  status('Cargando sitios de aves y áreas de autocaravana…', 0);
+  const [hs, osm] = await Promise.allSettled([fetchHotspots(c), fetchOSM(c)]);
+  const errs = [];
+  if (hs.status === 'fulfilled') data.hotspots = hs.value || [];
+  else errs.push(hs.reason.message);
+  if (osm.status === 'fulfilled') Object.assign(data, osm.value);
+  else errs.push(osm.reason.message);
+  data.center = c;
+  LS.set('lastData', data);
+  render();
+  if (!cfg.key) status('Falta la clave de eBird (⚙)', 6000);
+  else status(errs.length ? 'Algunos datos no cargaron: ' + errs.join(' · ') : `${data.hotspots.length} sitios de aves · ${data.vans.length} para autocaravana`, errs.length ? 7000 : 3000);
+}
+
+// ---------- Rendering ----------
+const nearest = (p, arr, n = 1) => arr.map(x => ({ x, d: distKm(p, x) })).sort((a, b) => a.d - b.d).slice(0, n);
+const yes = v => v && v !== 'no';
+
+function vanTags(t) {
+  const out = [];
+  if (t.tourism === 'caravan_site') out.push('Área de autocaravanas');
+  if (t.amenity === 'parking') out.push('Parking (autocaravanas ' + (t.motorhome === 'designated' ? 'específico' : 'permitidas') + ')');
+  if (t.fee) out.push(t.fee === 'no' ? 'Gratis' : 'De pago' + (t.charge ? ': ' + t.charge : ''));
+  if (t.capacity) out.push(t.capacity + ' plazas');
+  if (yes(t.drinking_water)) out.push('Agua');
+  if (yes(t.sanitary_dump_station)) out.push('Vaciado');
+  if (yes(t.toilets)) out.push('Lavabos');
+  if (yes(t.shower)) out.push('Ducha');
+  if (yes(t.power_supply)) out.push('Electricidad');
+  if (t.maxstay) out.push('Estancia máx. ' + t.maxstay);
+  if (t.opening_hours) out.push('Horario ' + t.opening_hours);
+  return out;
+}
+function hideTags(t) {
+  const out = [];
+  if (t.wheelchair) out.push('Silla de ruedas: ' + ({ yes: 'sí', no: 'no', limited: 'limitado' }[t.wheelchair] || t.wheelchair));
+  if (t.access) out.push('Acceso: ' + t.access);
+  if (t.shelter_type) out.push(t.shelter_type);
+  if (t.opening_hours) out.push('Horario ' + t.opening_hours);
+  return out;
+}
+const tagsHtml = arr => arr.length ? `<div class="tags">${arr.map(s => `<span>${esc(s)}</span>`).join('')}</div>` : '';
+const fromMe = p => me ? `<p class="m">a ${fmtKm(distKm(me, p))} de ti</p>` : '';
+
+function hotspotPopup(h) {
+  const van = nearest(h, data.vans)[0];
+  const hides = data.hides.filter(x => distKm(h, x) <= 1.5);
+  const hidesTxt = hides.length ? hides.map(x => esc(x.name || 'Observatorio') + (x.tags.wheelchair ? ` (silla de ruedas: ${esc(x.tags.wheelchair)})` : '')).join(', ') : 'ninguno a menos de 1,5 km';
+  return `<div class="pop">
+    <h3>${esc(h.name)}</h3>
+    ${fromMe(h)}
+    <p><b>${h.species}</b> especies vistas en total${h.lastObs ? ` · última visita ${esc(h.lastObs.slice(0, 10))}` : ''}</p>
+    <p class="m">Autocaravana más cerca: ${van ? esc(van.x.name || 'Sin nombre') + ' · ' + fmtKm(van.d) : 'ninguna en la zona buscada'}</p>
+    <p class="m">Observatorios cerca: ${hidesTxt}</p>
+    <div id="rec-${esc(h.id)}"></div>
+    <div class="btns">
+      <button data-recent="${esc(h.id)}">¿Qué se ha visto?</button>
+      <a href="${bikeLink(h)}">Ir en bici</a>
+      <a href="${appleLink(h, h.name)}">Apple Maps</a>
+      <a href="https://ebird.org/hotspot/${encodeURIComponent(h.id)}">Ficha en eBird</a>
+    </div></div>`;
+}
+function vanPopup(v) {
+  const hs = nearest(v, data.hotspots, 3);
+  const t = v.tags;
+  return `<div class="pop">
+    <h3>${esc(v.name || 'Sitio autocaravana')}</h3>
+    ${fromMe(v)}
+    ${tagsHtml(vanTags(t))}
+    ${t.website ? `<p class="m"><a href="${esc(t.website)}">Web</a></p>` : ''}
+    <p class="m">Sitios de aves más cercanos:</p>
+    <ul>${hs.map(o => `<li>${esc(o.x.name)} · ${fmtKm(o.d)} · ${o.x.species} especies</li>`).join('') || '<li>Ninguno cargado</li>'}</ul>
+    <div class="btns"><a href="${appleLink(v, v.name)}">Ir en autocaravana (Apple Maps)</a>
+    <a href="https://www.openstreetmap.org/${esc(v.id)}">Más datos</a></div></div>`;
+}
+function simplePopup(p, title, tags) {
+  return `<div class="pop"><h3>${esc(p.name || title)}</h3>${fromMe(p)}${tagsHtml(tags)}
+    <div class="btns"><a href="${bikeLink(p)}">Ir en bici</a><a href="https://www.openstreetmap.org/${esc(p.id)}">Más datos</a></div></div>`;
+}
+
+const markerIndex = {};
+function render() {
+  Object.values(layers).forEach(l => l.clearLayers());
+  for (const h of data.hotspots) {
+    const m = L.circleMarker([h.lat, h.lng], { radius: 7 + Math.min(h.species, 250) / 40, color: '#fff', weight: 2, fillColor: hotColor(h.species), fillOpacity: .95 })
+      .bindPopup(() => hotspotPopup(h), { maxWidth: 300 }).addTo(layers.hotspots);
+    markerIndex[h.id] = m;
+  }
+  for (const v of data.vans) {
+    const m = L.marker([v.lat, v.lng], { icon: L.divIcon({ className: '', html: '<div style="background:#2b6cb0;color:#fff;border:2px solid #fff;border-radius:6px;font:700 11px system-ui;padding:2px 4px;box-shadow:0 1px 4px #0006">AC</div>', iconSize: [26, 20], iconAnchor: [13, 10] }) })
+      .bindPopup(() => vanPopup(v), { maxWidth: 300 }).addTo(layers.vans);
+    markerIndex[v.id] = m;
+  }
+  for (const d of data.dumps) {
+    L.circleMarker([d.lat, d.lng], { radius: 5, color: '#fff', weight: 1, fillColor: '#5a67d8', fillOpacity: 1 })
+      .bindPopup(() => simplePopup(d, 'Punto de vaciado', vanTags(d.tags))).addTo(layers.dumps);
+  }
+  for (const hd of data.hides) {
+    L.marker([hd.lat, hd.lng], { icon: L.divIcon({ className: '', html: '<div style="background:#8a5a2b;width:14px;height:14px;transform:rotate(45deg);border:2px solid #fff;box-shadow:0 1px 4px #0006"></div>', iconSize: [14, 14], iconAnchor: [7, 7] }) })
+      .bindPopup(() => simplePopup(hd, 'Observatorio de aves', hideTags(hd.tags))).addTo(layers.hides);
+  }
+  renderList();
+}
+
+function renderList() {
+  const ref = me || data.center;
+  const items = [
+    ...data.hotspots.map(h => ({ id: h.id, kind: 'hot', name: h.name, sub: h.species + ' especies', p: h, color: hotColor(h.species) })),
+    ...data.vans.map(v => ({ id: v.id, kind: 'van', name: v.name || 'Sitio autocaravana', sub: vanTags(v.tags).slice(0, 3).join(' · '), p: v, color: '#2b6cb0' }))
+  ];
+  if (ref) items.forEach(i => i.d = distKm(ref, i.p));
+  items.sort((a, b) => (a.d ?? 0) - (b.d ?? 0));
+  $('sheetTitle').textContent = `Cerca · ${data.hotspots.length} aves · ${data.vans.length} autocaravana`;
+  $('list').innerHTML = items.slice(0, 60).map(i => `<div class="row" data-id="${esc(i.id)}">
+    <span class="dot" style="background:${i.color}"></span>
+    <div class="t">${esc(i.name)}<small>${esc(i.sub)}</small></div>
+    <small>${i.d != null ? fmtKm(i.d) : ''}</small></div>`).join('') || '<p style="padding:8px;color:var(--mut)">Aún no hay nada. Pulsa «Buscar en esta zona».</p>';
+}
+
+// ---------- Events ----------
+$('list').addEventListener('click', e => {
+  const row = e.target.closest('.row'); if (!row) return;
+  const m = markerIndex[row.dataset.id]; if (!m) return;
+  $('sheet').classList.remove('open');
+  map.setView(m.getLatLng(), 14); m.openPopup();
+});
+$('sheetHead').addEventListener('click', () => $('sheet').classList.toggle('open'));
+
+map.on('popupopen', e => {
+  const btn = e.popup.getElement().querySelector('[data-recent]');
+  if (!btn) return;
+  btn.addEventListener('click', async () => {
+    const id = btn.dataset.recent, box = document.getElementById('rec-' + id);
+    btn.disabled = true; box.innerHTML = '<p class="m">Cargando…</p>';
+    try {
+      const obs = await fetchRecent(id);
+      box.innerHTML = obs.length
+        ? `<p class="m">${obs.length} especies en los últimos ${cfg.back} días:</p><ul>${obs.map(o => `<li>${esc(o.comName)}${o.howMany ? ' ×' + esc(o.howMany) : ''} <span class="m">${esc((o.obsDt || '').slice(0, 10))}</span></li>`).join('')}</ul>`
+        : `<p class="m">Nadie ha apuntado nada en los últimos ${cfg.back} días.</p>`;
+    } catch (err) { box.innerHTML = `<p class="m">${esc(err.message)}</p>`; }
+    e.popup.update();
+  });
+});
+
+$('btnLocate').addEventListener('click', () => locate(false));
+$('btnHere').addEventListener('click', () => { const c = map.getCenter(); search({ lat: c.lat, lng: c.lng }); });
+
+function openSettings() {
+  $('key').value = cfg.key; $('radius').value = cfg.radius; $('back').value = cfg.back; $('locale').value = cfg.locale;
+  $('settings').classList.add('open');
+}
+$('btnSettings').addEventListener('click', openSettings);
+$('cancel').addEventListener('click', () => $('settings').classList.remove('open'));
+$('setForm').addEventListener('submit', e => {
+  e.preventDefault();
+  cfg.key = $('key').value.trim();
+  cfg.radius = Math.min(50, Math.max(1, +$('radius').value || 20));
+  cfg.back = Math.min(30, Math.max(1, +$('back').value || 14));
+  cfg.locale = $('locale').value;
+  LS.set('cfg', cfg);
+  $('settings').classList.remove('open');
+  search(me || data.center || (() => { const c = map.getCenter(); return { lat: c.lat, lng: c.lng }; })());
+});
+
+// ---------- Boot ----------
+// One-tap setup: a link ending in #k=YOUR_KEY stores the key and cleans the address
+{
+  const m = location.hash.match(/k=([^&]+)/);
+  if (m) { cfg.key = decodeURIComponent(m[1]); LS.set('cfg', cfg); history.replaceState(null, '', location.pathname); }
+}
+if (data.center) render();          // show cached data instantly (works offline)
+if (!cfg.key) openSettings();
+locate(true);
+}
+</script>
+</body>
+</html>
