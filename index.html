@@ -188,7 +188,8 @@ function distKm(a, b) {
   return 12742 * Math.asin(Math.sqrt(h));
 }
 const fmtKm = km => km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(km < 10 ? 1 : 0).replace('.', ',') + ' km';
-const daysAgo = s => s ? Math.floor((Date.now() - new Date(s.replace(' ', 'T')).getTime()) / 864e5) : 9999;
+// Calendar-day difference in local time (eBird dates are local to the sighting)
+const daysAgo = s => { if (!s) return 9999; const d = new Date(s.slice(0, 10) + 'T00:00'), t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((t - d) / 864e5); };
 const fmtAgo = s => { const d = daysAgo(s); return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : d < 9999 ? `hace ${d} días` : '—'; };
 const sciKey = s => String(s || '').toLowerCase().trim();
 let statusTimer;
@@ -361,19 +362,23 @@ async function search(c) {
   $('here').classList.remove('on');
   if (!cfg.key) { status('Falta la clave de eBird (ajustes)', 6000); }
   status('Cargando aves, rarezas y áreas de autocaravana…', 0);
-  const [hs, osm, nt, sp] = await Promise.allSettled([
-    cfg.key ? fetchHotspots(c) : [], fetchOSM(c), cfg.key ? fetchNotable(c) : [], cfg.key ? fetchAreaSpecies(c) : []
-  ]);
   const errs = [];
+  // OpenStreetMap is slow: start it now, but show the bird data as soon as eBird answers
+  const osmP = fetchOSM(c).then(v => Object.assign(data, v)).catch(e => errs.push(e.message));
+  const [hs, nt, sp] = await Promise.allSettled([
+    cfg.key ? fetchHotspots(c) : [], cfg.key ? fetchNotable(c) : [], cfg.key ? fetchAreaSpecies(c) : []
+  ]);
   if (hs.status === 'fulfilled') data.hotspots = hs.value; else errs.push(hs.reason.message);
-  if (osm.status === 'fulfilled') Object.assign(data, osm.value); else errs.push(osm.reason.message);
   if (nt.status === 'fulfilled') data.notable = nt.value; else errs.push(nt.reason.message);
   if (sp.status === 'fulfilled') data.species = sp.value;
   data.center = c;
-  LS.set('lastData', data);
   refreshUI();
-  status(errs.length ? 'Algunos datos no cargaron: ' + [...new Set(errs)].join(' · ') : `${data.hotspots.length} sitios de aves · ${data.notable.length} rarezas · ${data.vans.length} para autocaravana`, errs.length ? 7000 : 3500);
+  status(`${data.hotspots.length} sitios de aves · ${data.notable.length} rarezas · buscando áreas de autocaravana…`, 0);
   loadActivity(c);
+  await osmP;
+  LS.set('lastData', data);
+  drawRest(); renderNear();
+  status(errs.length ? 'Algunos datos no cargaron: ' + [...new Set(errs)].join(' · ') : `${data.hotspots.length} sitios de aves · ${data.notable.length} rarezas · ${data.vans.length} para autocaravana`, errs.length ? 7000 : 3500);
 }
 
 // ================= Map rendering =================
@@ -607,7 +612,13 @@ async function showSpecies(code) {
   const name = s?.name || code, c = data.center || ref();
   status('Buscando ' + name + '…', 0);
   try {
-    const j = await ebirdGet(`/data/obs/geo/recent/${encodeURIComponent(code)}?lat=${c.lat.toFixed(2)}&lng=${c.lng.toFixed(2)}&dist=50&back=30&sppLocale=${cfg.locale}`);
+    const q = sc => ebirdGet(`/data/obs/geo/recent/${encodeURIComponent(sc)}?lat=${c.lat.toFixed(2)}&lng=${c.lng.toFixed(2)}&dist=50&back=30&sppLocale=${cfg.locale}`);
+    let j = await q(code);
+    if (!j.length) {
+      // Subspecies/forms (e.g. "Greenland" goose) are reported under their parent species
+      const tx = await ebirdGet(`/ref/taxonomy/ebird?species=${encodeURIComponent(code)}&fmt=json`);
+      if (tx[0]?.reportAs) j = await q(tx[0].reportAs);
+    }
     L_.sp.clearLayers(); closeCard(); $('sheet').classList.remove('open');
     if (!j.length) { status('Nadie ha visto ' + name + ' en 50 km este último mes', 5000); return; }
     const pts = j.map(o => {
