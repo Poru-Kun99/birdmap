@@ -128,8 +128,8 @@ body.placing #cross{display:block}
 .wx .d{display:flex;gap:12px;flex-wrap:wrap}
 h3{font-size:1rem;margin:14px 0 4px}
 .strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:2px -14px 10px;padding:0 14px}
-.strip>a,.strip>.aer{flex:none;width:80%;max-width:340px;height:180px;border-radius:14px;overflow:hidden;position:relative;scroll-snap-align:start;background:var(--bg2)}
-.strip>a>img{width:100%;height:100%;object-fit:cover;display:block}
+.strip>.ph,.strip>.aer{flex:none;cursor:pointer;width:80%;max-width:340px;height:180px;border-radius:14px;overflow:hidden;position:relative;scroll-snap-align:start;background:var(--bg2)}
+.strip>.ph>img{width:100%;height:100%;object-fit:cover;display:block}
 .strip span{position:absolute;left:0;right:0;bottom:0;padding:16px 10px 6px;font-size:.72rem;color:#fff;background:linear-gradient(transparent,#000b)}
 .aer>div{position:absolute;left:50%;top:50%;width:768px;height:768px}
 .aer>div>img{position:absolute;width:256px;height:256px}
@@ -603,7 +603,7 @@ function openEnt(id) {
   if (e.kind === 'custom') return cardCustom(e);
   const title = e.kind === 'hide' ? 'Observatorio de aves' : 'Punto de vaciado';
   openCard(e.name || title, `${strip(e)}<p class="mut">${title} · ${fromMe(e)}</p>${tagsHtml(vanTags(e.tags))}
-    <div class="btns"><button class="btn pri" data-route="${esc(e.id)}">${svg(G.bike, 'ic')} Ruta en bici</button><a class="btn" href="${bikeLink(e)}">Navegar</a><a class="btn" href="${carLink(e, e.name)}">Ir en coche</a><a class="btn" href="https://www.openstreetmap.org/${esc(e.id)}">Más datos</a></div>${personal(e)}`, e);
+    <div class="btns"><button class="btn pri" data-route="${esc(e.id)}">${svg(G.bike, 'ic')} Ruta en bici</button><a class="btn" href="${carLink(e, e.name)}">Cómo llegar</a></div>${personal(e)}`, e);
 }
 function cardHot(h) {
   const a = activity[h.id], van = near(h, data.vans.concat(data.camps || [], mine.custom.filter(c => c.type === 'van')), 1)[0];
@@ -611,7 +611,7 @@ function cardHot(h) {
   openCard(h.name, `${strip(h)}<p class="mut">${fromMe(h)}${me ? ' · ' : ''}última visita ${fmtAgo(h.lastObs)}</p>
     <div class="facts"><div><b>${h.species}</b><span>especies en total</span></div><div><b id="actN">${a ? a.n : '…'}</b><span>últimos ${cfg.back} días</span></div><div><b>${rares.length}</b><span>rarezas recientes</span></div></div>
     ${rares.length ? `<p><span class="badge b-rare">RAREZA</span> ${rares.map(o => esc(o.name)).join(', ')}</p>` : ''}
-    <div class="btns"><button class="btn pri" data-route="${esc(h.id)}">${svg(G.bike, 'ic')} Ruta en bici</button><a class="btn" href="${bikeLink(h)}">Navegar</a><a class="btn" href="${carLink(h, h.name)}">Ir en autocaravana</a><a class="btn" href="https://ebird.org/hotspot/${encodeURIComponent(h.id)}">Ficha eBird</a></div>
+    <div class="btns"><button class="btn pri" data-route="${esc(h.id)}">${svg(G.bike, 'ic')} Ruta en bici</button><a class="btn" href="${carLink(h, h.name)}">Cómo llegar</a></div>
     ${wxBox(h)}
     <p>Autocaravana más cerca: ${van ? `<a href="#" data-open="${esc(van.x.id)}">${esc(van.x.name || 'Sin nombre')}</a> · ${fmtKm(van.d)}` : 'ninguna en la zona buscada'}</p>
     <p>Observatorios a menos de 1,5 km: ${hides.length ? hides.map(x => esc(x.name || 'Observatorio') + (x.tags.wheelchair ? ` (silla de ruedas: ${esc(x.tags.wheelchair)})` : '')).join(', ') : 'ninguno'}</p>
@@ -634,20 +634,20 @@ function cardVan(v) {
   const hs = near(v, data.hotspots, 5);
   openCard(v.name || 'Sitio para autocaravana', `${strip(v)}<p class="mut">${fromMe(v)}</p>${tagsHtml(vanTags(v.tags))}
     ${v.tags.website ? `<p><a href="${esc(v.tags.website)}">Web del sitio</a></p>` : ''}
-    <div class="btns"><a class="btn pri" href="${carLink(v, v.name)}">Ir en autocaravana</a><a class="btn" href="https://www.openstreetmap.org/${esc(v.id)}">Más datos</a></div>
+    <div class="btns"><a class="btn pri" href="${carLink(v, v.name)}">Cómo llegar</a></div>
     ${wxBox(v)}
     <h3>Sitios de aves más cercanos</h3>${hs.map(o => `<div class="row" data-open="${esc(o.x.id)}">${dotFor(o.x)}<div class="t">${esc(o.x.name)}<small>${esc(hotSub(o.x))}</small></div><small>${fmtKm(o.d)}</small></div>`).join('') || '<p class="mut">Ninguno cargado.</p>'}
     ${bikeBox(v)}${personal(v)}`, v);
 }
 function cardObs(o) {
   const seen = mine.seen[sciKey(o.sci)];
-  openCard(o.name, `<div class="photo" data-photo="${esc(o.sci)}"></div>
+  openCard(o.name, `<div class="photo" data-phs data-photo="${esc(o.sci)}"></div>
     <p><i>${esc(o.sci)}</i>${o.rare ? ' <span class="badge b-rare">RAREZA</span>' : ''}${o.reviewed === false ? ' <span class="badge b-unrev">sin revisar</span>' : ''}</p>
     <div class="facts"><div><b>${esc(o.count || '–')}</b><span>ejemplares</span></div><div><b>${fmtAgo(o.date)}</b><span>${esc((o.date || '').slice(0, 16))}</span></div><div><b>${me ? fmtKm(distKm(me, o)) : '–'}</b><span>de ti</span></div></div>
     ${strip(o)}<p>${esc(o.place)}${ents[o.locId] ? ` · <a href="#" data-open="${esc(o.locId)}">ver sitio</a>` : ''}</p>
-    <div class="btns"><button class="btn pri" data-route="${esc(o.id)}">${svg(G.bike, 'ic')} Ruta en bici</button><a class="btn" href="${bikeLink(o)}">Navegar</a><a class="btn" href="${carLink(o, o.place)}">Ir en autocaravana</a>
+    <div class="btns"><button class="btn pri" data-route="${esc(o.id)}">${svg(G.bike, 'ic')} Ruta en bici</button><a class="btn" href="${carLink(o, o.place)}">Cómo llegar</a>
     <button class="btn${seen ? ' on' : ''}" data-seen="${esc(o.sci)}" data-refresh="1">${seen ? '✓ En mi lista' : 'La he visto'}</button></div>
-    <div class="btns"><a class="btn" href="https://ebird.org/species/${encodeURIComponent(o.code)}">Especie en eBird (fotos y cantos)</a>${o.sub ? `<a class="btn" href="https://ebird.org/checklist/${encodeURIComponent(o.sub)}">Lista original</a>` : ''}<button class="btn" data-sp="${esc(o.code)}">Dónde más se ha visto</button></div>`, o);
+    <div class="btns"><button class="btn" data-sp="${esc(o.code)}">Dónde más se ha visto</button></div>`, o);
 }
 function cardCustom(c) {
   openCard(c.name, `${strip(c)}<p class="mut">Sitio tuyo · ${c.type === 'van' ? 'pernocta' : c.type === 'bird' ? 'aves' : 'otro'}${me ? ' · ' + fromMe(c) : ''}</p>
@@ -708,16 +708,16 @@ async function loadStrip(el) {
   try {
     const ph = await placePhotos({ lat, lng });
     el.__ph = ph;
-    el.insertAdjacentHTML('beforeend', ph.map((x, i) => `<a href="${esc(x.page)}" data-lb="${i}"><img src="${esc(x.src)}" alt="" loading="lazy"><span>Foto: ${esc(x.by.slice(0, 40) || 'Wikimedia Commons')}${x.lic ? ' · ' + esc(x.lic) : ''}</span></a>`).join(''));
+    el.insertAdjacentHTML('beforeend', ph.map((x, i) => `<div class="ph" data-lb="${i}"><img src="${esc(x.src)}" alt="" loading="lazy"><span>Foto: ${esc(x.by.slice(0, 40) || 'Wikimedia Commons')}${x.lic ? ' · ' + esc(x.lic) : ''}</span></div>`).join(''));
   } catch {}
 }
-const strip = p => `<div class="strip" data-strip="${p.lat},${p.lng}">${aerial(p)}</div>`;
+const strip = p => `<div class="strip" data-phs data-strip="${p.lat},${p.lng}">${aerial(p)}</div>`;
 
 // Full-screen photo viewer: swipe between photos, credit and link to the original
 function openLightbox(ph, i) {
   if (!ph?.length) return;
   const sc = $('lbScroll');
-  sc.innerHTML = ph.map(x => `<figure><img src="${esc(x.big || x.src)}" data-small="${esc(x.src)}" alt=""><figcaption>Foto: ${esc(x.by || 'Wikimedia Commons')}${x.lic ? ' · ' + esc(x.lic) : ''} · <a href="${esc(x.page)}">ver original</a></figcaption></figure>`).join('');
+  sc.innerHTML = ph.map(x => `<figure><img src="${esc(x.big || x.src)}" data-small="${esc(x.src)}" alt=""><figcaption>Foto: ${esc(x.by || 'Wikimedia Commons')}${x.lic ? ' · ' + esc(x.lic) : ''}</figcaption></figure>`).join('');
   sc.querySelectorAll('img').forEach(im => { im.onerror = () => { if (im.src !== im.dataset.small) im.src = im.dataset.small; }; });
   $('lb').classList.add('open');
   const upd = () => { $('lbN').textContent = `${Math.round(sc.scrollLeft / sc.clientWidth) + 1} / ${ph.length}`; };
@@ -733,7 +733,7 @@ document.addEventListener('keydown', ev => {
 });
 $('cardBody').addEventListener('click', ev => {
   const a = ev.target.closest('[data-lb]');
-  if (a) { ev.preventDefault(); openLightbox(a.closest('.strip').__ph, +a.dataset.lb); return; }
+  if (a) { ev.preventDefault(); openLightbox(a.closest('[data-phs]').__ph, +a.dataset.lb); return; }
   const ae = ev.target.closest('[data-aer]');
   if (ae) {
     // Aerial thumbnail: switch the map to satellite and centre on the place
@@ -754,7 +754,9 @@ async function loadPhoto(el) {
       if (!r.ok) continue;
       const j = await r.json();
       if (j.thumbnail?.source) {
-        el.innerHTML = `<img src="${esc(j.thumbnail.source)}" alt=""><span class="mut">Foto: Wikipedia · <a href="${esc(j.content_urls?.mobile?.page || '')}">leer más</a></span>`;
+        const big = j.originalimage?.width > 1280 ? j.thumbnail.source.replace(/\/\d+px-/, '/1280px-') : (j.originalimage?.source || j.thumbnail.source);
+        el.__ph = [{ src: j.thumbnail.source, big, by: 'Wikipedia', lic: '' }];
+        el.innerHTML = `<img src="${esc(j.thumbnail.source)}" alt="" data-lb="0" style="cursor:pointer"><span class="mut">Foto: Wikipedia · toca para ampliar</span>`;
         return;
       }
     } catch {}
@@ -946,7 +948,8 @@ function openHelp() {
     ${row(lc('#0f766e', G.tent, 1), 'Camping que admite autocaravanas.')}
     ${row(lc('#8a5a2b', G.bino), 'Observatorio (hide) para ver aves.')}
     ${row(lc('#5a67d8', G.drop), 'Punto de vaciado y agua.')}
-    <p>Toca cualquier icono para ver fotos del sitio, el tiempo, qué se ha visto y la <b>ruta en bici</b>.</p>
+    <p>Toca cualquier icono para ver fotos del sitio, el tiempo, qué se ha visto y la <b>ruta en bici</b>. Toca una foto para verla en grande y desliza para ver las demás.</p>
+    <p>Para identificar un pájaro por foto y apuntar lo que ves, usa <b>Birda</b>; para reconocerlo por el canto, <b>Merlin</b>.</p>
     <p>Abajo: <b>Cerca</b> (sitios por distancia, actividad u hoy), <b>Rarezas</b>, <b>Especies</b> de la zona y <b>Míos</b> (favoritos, notas y tu lista).</p>
     <p>Arriba: busca una especie para ver dónde se ha visto; el botón de capas muestra u oculta cada tipo de icono y cambia a satélite o relieve.</p>
     <p>El botón <b>＋</b> guarda un sitio tuyo (por ejemplo, un buen sitio para dormir).</p></div>`);
