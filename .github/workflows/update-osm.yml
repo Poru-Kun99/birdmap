@@ -1,0 +1,25 @@
+name: Update OpenStreetMap data
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"   # Mondays 04:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Catalonia data from OpenStreetMap
+        run: |
+          mkdir -p data
+          python3 tools/update_osm.py
+      - name: Commit if changed
+        run: |
+          git config user.name "birdmap-bot"
+          git config user.email "birdmap-bot@users.noreply.github.com"
+          git add data/osm-catalonia.json
+          git diff --cached --quiet || (git commit -m "Update OpenStreetMap data" && git push)
