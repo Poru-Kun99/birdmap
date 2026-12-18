@@ -6,6 +6,7 @@ every Overpass mirror fails, so the app never loses its data.
 """
 import json
 import sys
+import time
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -14,7 +15,10 @@ MIRRORS = [
     "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 ]
+ROUNDS = 4          # Overpass is often overloaded: retry all mirrors a few times
+WAIT_SECONDS = 60
 QUERY = """[out:json][timeout:180];
 area["ISO3166-2"="ES-CT"]->.a;
 (
@@ -49,16 +53,19 @@ def classify(tags):
 
 def fetch():
     body = urllib.parse.urlencode({"data": QUERY}).encode()
-    for url in MIRRORS:
-        try:
-            req = urllib.request.Request(url, data=body, headers={"User-Agent": "BirdMap personal app (GitHub Action)"})
-            with urllib.request.urlopen(req, timeout=240) as r:
-                text = r.read().decode("utf-8")
-            if text.lstrip().startswith("{"):
-                return json.loads(text)["elements"]
-            print(f"{url}: non-JSON answer", file=sys.stderr)
-        except Exception as e:  # noqa: BLE001 - try the next mirror
-            print(f"{url}: {e}", file=sys.stderr)
+    for attempt in range(ROUNDS):
+        if attempt:
+            time.sleep(WAIT_SECONDS)
+        for url in MIRRORS:
+            try:
+                req = urllib.request.Request(url, data=body, headers={"User-Agent": "BirdMap personal app (GitHub Action)"})
+                with urllib.request.urlopen(req, timeout=240) as r:
+                    text = r.read().decode("utf-8")
+                if text.lstrip().startswith("{"):
+                    return json.loads(text)["elements"]
+                print(f"{url}: non-JSON answer: {text[:200]!r}", file=sys.stderr)
+            except Exception as e:  # noqa: BLE001 - try the next mirror
+                print(f"{url}: {e}", file=sys.stderr)
     return None
 
 
