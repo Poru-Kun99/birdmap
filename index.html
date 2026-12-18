@@ -292,7 +292,7 @@ function locate(andSearch) {
     if (andSearch) search(me);
   }, () => {
     status('No se pudo obtener tu posición. Activa la ubicación para Safari en Ajustes del iPhone.', 7000);
-    if (andSearch) data.center ? refreshUI() : search(last);
+    if (andSearch) search(data.center || last); // refresh even without location
   }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
 }
 if (navigator.geolocation) navigator.geolocation.watchPosition(p => { me = { lat: p.coords.latitude, lng: p.coords.longitude }; drawMe(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
