@@ -14,6 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Download Catalonia data from OpenStreetMap
+        timeout-minutes: 30
         run: |
           mkdir -p data
           python3 tools/update_osm.py
@@ -21,5 +22,6 @@ jobs:
         run: |
           git config user.name "birdmap-bot"
           git config user.email "birdmap-bot@users.noreply.github.com"
+          [ -f data/osm-catalonia.json ] || { echo "No data file yet"; exit 0; }
           git add data/osm-catalonia.json
           git diff --cached --quiet || (git commit -m "Update OpenStreetMap data" && git push)
