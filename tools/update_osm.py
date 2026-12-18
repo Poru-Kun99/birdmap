@@ -1,0 +1,94 @@
+"""Download Catalonia motorhome areas, campsites, dump stations and bird hides
+from OpenStreetMap (Overpass API) and write a compact JSON file for BirdMap.
+
+Run weekly by .github/workflows/update-osm.yml. Keeps the previous file if
+every Overpass mirror fails, so the app never loses its data.
+"""
+import json
+import sys
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+
+MIRRORS = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+]
+QUERY = """[out:json][timeout:180];
+area["ISO3166-2"="ES-CT"]->.a;
+(
+  nwr["tourism"="caravan_site"](area.a);
+  nwr["amenity"="parking"]["motorhome"~"yes|designated"](area.a);
+  nwr["amenity"="sanitary_dump_station"](area.a);
+  nwr["leisure"="bird_hide"](area.a);
+  nwr["tourism"="camp_site"]["caravans"="yes"](area.a);
+);
+out center tags;"""
+KEEP_TAGS = {
+    "name", "fee", "charge", "capacity", "drinking_water", "water_point",
+    "sanitary_dump_station", "toilets", "shower", "power_supply", "maxstay",
+    "opening_hours", "website", "wheelchair", "access", "motorhome", "caravans",
+    "tourism", "amenity", "leisure", "shelter_type",
+}
+OUT = "data/osm-catalonia.json"
+
+
+def classify(tags):
+    """Same rules as classify() in index.html."""
+    if tags.get("leisure") == "bird_hide":
+        return "hide"
+    if tags.get("amenity") == "sanitary_dump_station":
+        return "dump"
+    if tags.get("tourism") == "camp_site":
+        return "camp"
+    if tags.get("tourism") == "caravan_site" or tags.get("amenity") == "parking":
+        return "van"
+    return None
+
+
+def fetch():
+    body = urllib.parse.urlencode({"data": QUERY}).encode()
+    for url in MIRRORS:
+        try:
+            req = urllib.request.Request(url, data=body, headers={"User-Agent": "BirdMap personal app (GitHub Action)"})
+            with urllib.request.urlopen(req, timeout=240) as r:
+                text = r.read().decode("utf-8")
+            if text.lstrip().startswith("{"):
+                return json.loads(text)["elements"]
+            print(f"{url}: non-JSON answer", file=sys.stderr)
+        except Exception as e:  # noqa: BLE001 - try the next mirror
+            print(f"{url}: {e}", file=sys.stderr)
+    return None
+
+
+def main():
+    elements = fetch()
+    if not elements:
+        print("All mirrors failed; keeping previous data", file=sys.stderr)
+        return
+    items = []
+    for e in elements:
+        tags = e.get("tags", {})
+        kind = classify(tags)
+        lat = e.get("lat", e.get("center", {}).get("lat"))
+        lng = e.get("lon", e.get("center", {}).get("lon"))
+        if not kind or lat is None:
+            continue
+        items.append({
+            "id": f"{e['type']}/{e['id']}",
+            "kind": kind,
+            "lat": round(lat, 6),
+            "lng": round(lng, 6),
+            "name": tags.get("name", ""),
+            "tags": {k: v for k, v in tags.items() if k in KEEP_TAGS},
+        })
+    items.sort(key=lambda x: x["id"])
+    out = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%d"), "bbox": [40.5, 0.15, 42.9, 3.35], "items": items}
+    with open(OUT, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    print(f"Wrote {len(items)} items to {OUT}")
+
+
+if __name__ == "__main__":
+    main()
