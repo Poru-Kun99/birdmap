@@ -5,6 +5,7 @@ Run weekly by .github/workflows/update-osm.yml. Keeps the previous file if
 every Overpass mirror fails, so the app never loses its data.
 """
 import json
+import socket
 import sys
 import time
 import urllib.parse
@@ -19,16 +20,22 @@ MIRRORS = [
 ]
 ROUNDS = 4          # Overpass is often overloaded: retry all mirrors a few times
 WAIT_SECONDS = 60
-QUERY = """[out:json][timeout:180];
-area["ISO3166-2"="ES-CT"]->.a;
+# Bounding box around Catalonia (south, west, north, east). A plain bbox works on every
+# Overpass mirror, unlike area queries, and matches the bbox the app checks.
+BBOX = "40.5,0.15,42.9,3.35"
+QUERY = f"""[out:json][timeout:180][bbox:{BBOX}];
 (
-  nwr["tourism"="caravan_site"](area.a);
-  nwr["amenity"="parking"]["motorhome"~"yes|designated"](area.a);
-  nwr["amenity"="sanitary_dump_station"](area.a);
-  nwr["leisure"="bird_hide"](area.a);
-  nwr["tourism"="camp_site"]["caravans"="yes"](area.a);
+  nwr["tourism"="caravan_site"];
+  nwr["amenity"="parking"]["motorhome"~"yes|designated"];
+  nwr["amenity"="sanitary_dump_station"];
+  nwr["leisure"="bird_hide"];
+  nwr["tourism"="camp_site"]["caravans"="yes"];
 );
 out center tags;"""
+
+# GitHub runners have no IPv6 route: force IPv4 lookups so overpass-api.de is reachable
+_getaddrinfo = socket.getaddrinfo
+socket.getaddrinfo = lambda host, port, family=0, *a, **k: _getaddrinfo(host, port, socket.AF_INET, *a, **k)
 KEEP_TAGS = {
     "name", "fee", "charge", "capacity", "drinking_water", "water_point",
     "sanitary_dump_station", "toilets", "shower", "power_supply", "maxstay",
