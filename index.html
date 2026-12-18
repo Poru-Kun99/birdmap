@@ -470,9 +470,12 @@ function hotSub(h) {
 function renderNear() {
   const r = ref(), rl = rareLocs();
   if (sortMode === 'today') {
-    const rows = (data.today || []).filter(l => ents[l.locId]).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    // One row per place: number of lists, best list, latest time
+    const g = {};
+    for (const l of data.today || []) if (ents[l.locId]) { const x = g[l.locId] ||= { locId: l.locId, k: 0, n: 0, date: '' }; x.k++; x.n = Math.max(x.n, l.n); if (l.date > x.date) x.date = l.date; }
+    const rows = Object.values(g).sort((a, b) => b.date.localeCompare(a.date));
     $('lNear').innerHTML = '<p class="mut" style="margin:4px 0">Últimas listas enviadas a eBird en sitios de esta zona: ahí está saliendo gente ahora.</p>' +
-      (rows.map(l => { const h = ents[l.locId]; return `<div class="row" data-open="${esc(h.id)}">${dotFor(h)}<div class="t">${esc(h.name)}<small>${esc(l.n)} especies · ${fmtAgo(l.date)} a las ${esc((l.date || '').slice(11, 16))}</small></div><small>${fmtKm(distKm(r, h))}</small></div>`; }).join('')
+      (rows.map(l => { const h = ents[l.locId]; return `<div class="row" data-open="${esc(h.id)}">${dotFor(h)}<div class="t">${esc(h.name)}<small>${l.k > 1 ? l.k + ' listas · hasta ' : ''}${esc(l.n)} especies · ${fmtAgo(l.date)} a las ${esc((l.date || '').slice(11, 16))}</small></div><small>${fmtKm(distKm(r, h))}</small></div>`; }).join('')
       || '<p class="mut">Nadie ha enviado listas en esta zona en las últimas horas.</p>');
     return;
   }
