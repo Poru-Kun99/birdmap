@@ -269,7 +269,7 @@ function hotspotPopup(h) {
     <p><b>${h.species}</b> especies vistas en total${h.lastObs ? ` · última visita ${esc(h.lastObs.slice(0, 10))}` : ''}</p>
     <p class="m">Autocaravana más cerca: ${van ? esc(van.x.name || 'Sin nombre') + ' · ' + fmtKm(van.d) : 'ninguna en la zona buscada'}</p>
     <p class="m">Observatorios cerca: ${hidesTxt}</p>
-    <div id="rec-${esc(h.id)}"></div>
+    <div id="rec-${esc(h.id)}">${recentCache[h.id] || ''}</div>
     <div class="btns">
       <button data-recent="${esc(h.id)}">¿Qué se ha visto?</button>
       <a href="${bikeLink(h)}">Ir en bici</a>
@@ -296,16 +296,19 @@ function simplePopup(p, title, tags) {
 }
 
 const markerIndex = {};
+const recentCache = {};
+// Keep popups clear of the top bar and bottom sheet
+const popOpts = { maxWidth: 300, autoPanPaddingTopLeft: [10, 80], autoPanPaddingBottomRight: [10, 70] };
 function render() {
   Object.values(layers).forEach(l => l.clearLayers());
   for (const h of data.hotspots) {
     const m = L.circleMarker([h.lat, h.lng], { radius: 7 + Math.min(h.species, 250) / 40, color: '#fff', weight: 2, fillColor: hotColor(h.species), fillOpacity: .95 })
-      .bindPopup(() => hotspotPopup(h), { maxWidth: 300 }).addTo(layers.hotspots);
+      .bindPopup(() => hotspotPopup(h), popOpts).addTo(layers.hotspots);
     markerIndex[h.id] = m;
   }
   for (const v of data.vans) {
     const m = L.marker([v.lat, v.lng], { icon: L.divIcon({ className: '', html: '<div style="background:#2b6cb0;color:#fff;border:2px solid #fff;border-radius:6px;font:700 11px system-ui;padding:2px 4px;box-shadow:0 1px 4px #0006">AC</div>', iconSize: [26, 20], iconAnchor: [13, 10] }) })
-      .bindPopup(() => vanPopup(v), { maxWidth: 300 }).addTo(layers.vans);
+      .bindPopup(() => vanPopup(v), popOpts).addTo(layers.vans);
     markerIndex[v.id] = m;
   }
   for (const d of data.dumps) {
@@ -343,20 +346,19 @@ $('list').addEventListener('click', e => {
 });
 $('sheetHead').addEventListener('click', () => $('sheet').classList.toggle('open'));
 
-map.on('popupopen', e => {
-  const btn = e.popup.getElement().querySelector('[data-recent]');
-  if (!btn) return;
-  btn.addEventListener('click', async () => {
-    const id = btn.dataset.recent, box = document.getElementById('rec-' + id);
-    btn.disabled = true; box.innerHTML = '<p class="m">Cargando…</p>';
-    try {
-      const obs = await fetchRecent(id);
-      box.innerHTML = obs.length
-        ? `<p class="m">${obs.length} especies en los últimos ${cfg.back} días:</p><ul>${obs.map(o => `<li>${esc(o.comName)}${o.howMany ? ' ×' + esc(o.howMany) : ''} <span class="m">${esc((o.obsDt || '').slice(0, 10))}</span></li>`).join('')}</ul>`
-        : `<p class="m">Nadie ha apuntado nada en los últimos ${cfg.back} días.</p>`;
-    } catch (err) { box.innerHTML = `<p class="m">${esc(err.message)}</p>`; }
-    e.popup.update();
-  });
+// Delegated click: Leaflet re-renders popup content, so direct listeners get lost
+document.addEventListener('click', async ev => {
+  const btn = ev.target.closest('[data-recent]');
+  if (!btn || btn.disabled) return;
+  const id = btn.dataset.recent, m = markerIndex[id];
+  const show = html => { recentCache[id] = html; m?.getPopup()?.update(); };
+  btn.disabled = true; show('<p class="m">Cargando…</p>');
+  try {
+    const obs = await fetchRecent(id);
+    show(obs.length
+      ? `<p class="m">${obs.length} especies en los últimos ${cfg.back} días:</p><ul>${obs.map(o => `<li>${esc(o.comName)}${o.howMany ? ' ×' + esc(o.howMany) : ''} <span class="m">${esc((o.obsDt || '').slice(0, 10))}</span></li>`).join('')}</ul>`
+      : `<p class="m">Nadie ha apuntado nada en los últimos ${cfg.back} días.</p>`);
+  } catch (err) { show(`<p class="m">${esc(err.message)}</p>`); }
 });
 
 $('btnLocate').addEventListener('click', () => locate(false));
