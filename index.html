@@ -156,6 +156,19 @@ label.l{display:block;font-weight:600;margin:10px 0 4px}
 .act{display:flex;gap:8px;margin-top:16px}.act button{flex:1;min-height:46px;border:0;border-radius:12px;font-weight:700;cursor:pointer}
 #save{background:var(--acc);color:#fff}
 </style>
+<style>
+#lb{position:fixed;inset:0;z-index:3000;background:#000;display:none;flex-direction:column}
+#lb.open{display:flex}
+#lbBar{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;color:#fff;font-weight:600}
+#lbBar button{border:0;background:#ffffff26;color:#fff;border-radius:50%;width:44px;height:44px;font-size:1.2rem;cursor:pointer}
+#lbScroll{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:env(safe-area-inset-bottom)}
+#lbScroll figure{flex:none;width:100%;margin:0;scroll-snap-align:center;display:flex;flex-direction:column;justify-content:center;min-height:0}
+#lbScroll img{width:100%;max-height:calc(100% - 64px);object-fit:contain;flex:1;min-height:0}
+#lbScroll figcaption{color:#ddd;font-size:.85rem;padding:10px 14px;text-align:center}
+#lbScroll figcaption a{color:#9fd3b5}
+</style>
+<div id="lb" role="dialog" aria-modal="true" aria-label="Fotos"><div id="lbBar"><span id="lbN"></span><button id="lbClose" aria-label="Cerrar">✕</button></div><div id="lbScroll"></div></div>
+
 <div id="settings">
   <form id="setForm">
     <h2 style="margin:0 0 6px">Ajustes</h2>
@@ -672,7 +685,7 @@ function aerial(p) {
   let tiles = '';
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++)
     tiles += `<img src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty + j}/${tx + i}" style="left:${(i + 1) * 256}px;top:${(j + 1) * 256}px" alt="" crossorigin="anonymous">`;
-  return `<div class="aer"><div style="margin-left:${-(x - (tx - 1) * 256)}px;margin-top:${-(y - (ty - 1) * 256)}px">${tiles}</div><i></i><span>Vista aérea · Esri</span></div>`;
+  return `<div class="aer" data-aer="${p.lat},${p.lng}"><div style="margin-left:${-(x - (tx - 1) * 256)}px;margin-top:${-(y - (ty - 1) * 256)}px">${tiles}</div><i></i><span>Vista aérea · toca para verla en el mapa</span></div>`;
 }
 // Photos taken near the place, from Wikimedia Commons (free licences, author credited)
 const photoCache = {};
@@ -680,12 +693,13 @@ const BAD_PHOTO = /\b(ISS\d+|view of earth|map|mapa|plano|logo|escut|coat of arm
 async function placePhotos(p) {
   const k = p.lat.toFixed(4) + ',' + p.lng.toFixed(4);
   if (!photoCache[k]) {
-    const u = `https://commons.wikimedia.org/w/api.php?action=query&generator=geosearch&ggscoord=${p.lat}|${p.lng}&ggsradius=400&ggsnamespace=6&ggslimit=20&prop=imageinfo&iiprop=url|extmetadata|mime&iiurlwidth=640&format=json&origin=*`;
+    const u = `https://commons.wikimedia.org/w/api.php?action=query&generator=geosearch&ggscoord=${p.lat}|${p.lng}&ggsradius=400&ggsnamespace=6&ggslimit=20&prop=imageinfo&iiprop=url|extmetadata|mime|size&iiurlwidth=640&format=json&origin=*`;
     const j = await (await fetch(u)).json();
     photoCache[k] = Object.values(j.query?.pages || {})
       .filter(x => /image\/(jpeg|png|webp)/.test(x.imageinfo?.[0]?.mime || '') && !BAD_PHOTO.test(x.title))
       .sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).slice(0, 6)
-      .map(x => { const i = x.imageinfo[0], m = i.extmetadata || {}; return { src: i.thumburl || i.url, page: i.descriptionurl, by: (m.Artist?.value || '').replace(/<[^>]+>/g, '').trim(), lic: m.LicenseShortName?.value || '' }; });
+      .map(x => { const i = x.imageinfo[0], m = i.extmetadata || {}; // big: 1280px copy for the full-screen viewer (the original when it is already small)
+        return { src: i.thumburl || i.url, big: i.width > 1280 && i.thumburl ? i.thumburl.replace(/\/\d+px-/, '/1280px-') : i.url, page: i.descriptionurl, by: (m.Artist?.value || '').replace(/<[^>]+>/g, '').trim(), lic: m.LicenseShortName?.value || '' }; });
   }
   return photoCache[k];
 }
@@ -693,10 +707,44 @@ async function loadStrip(el) {
   const [lat, lng] = el.dataset.strip.split(',').map(Number);
   try {
     const ph = await placePhotos({ lat, lng });
-    el.insertAdjacentHTML('beforeend', ph.map(x => `<a href="${esc(x.page)}"><img src="${esc(x.src)}" alt="" loading="lazy"><span>Foto: ${esc(x.by.slice(0, 40) || 'Wikimedia Commons')}${x.lic ? ' · ' + esc(x.lic) : ''}</span></a>`).join(''));
+    el.__ph = ph;
+    el.insertAdjacentHTML('beforeend', ph.map((x, i) => `<a href="${esc(x.page)}" data-lb="${i}"><img src="${esc(x.src)}" alt="" loading="lazy"><span>Foto: ${esc(x.by.slice(0, 40) || 'Wikimedia Commons')}${x.lic ? ' · ' + esc(x.lic) : ''}</span></a>`).join(''));
   } catch {}
 }
 const strip = p => `<div class="strip" data-strip="${p.lat},${p.lng}">${aerial(p)}</div>`;
+
+// Full-screen photo viewer: swipe between photos, credit and link to the original
+function openLightbox(ph, i) {
+  if (!ph?.length) return;
+  const sc = $('lbScroll');
+  sc.innerHTML = ph.map(x => `<figure><img src="${esc(x.big || x.src)}" data-small="${esc(x.src)}" alt=""><figcaption>Foto: ${esc(x.by || 'Wikimedia Commons')}${x.lic ? ' · ' + esc(x.lic) : ''} · <a href="${esc(x.page)}">ver original</a></figcaption></figure>`).join('');
+  sc.querySelectorAll('img').forEach(im => { im.onerror = () => { if (im.src !== im.dataset.small) im.src = im.dataset.small; }; });
+  $('lb').classList.add('open');
+  const upd = () => { $('lbN').textContent = `${Math.round(sc.scrollLeft / sc.clientWidth) + 1} / ${ph.length}`; };
+  sc.onscroll = upd;
+  requestAnimationFrame(() => { sc.scrollLeft = i * sc.clientWidth; upd(); });
+}
+const closeLightbox = () => $('lb').classList.remove('open');
+$('lbClose').addEventListener('click', closeLightbox);
+document.addEventListener('keydown', ev => {
+  if (!$('lb').classList.contains('open')) return;
+  if (ev.key === 'Escape') closeLightbox();
+  if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') $('lbScroll').scrollBy({ left: (ev.key === 'ArrowRight' ? 1 : -1) * $('lbScroll').clientWidth, behavior: 'smooth' });
+});
+$('cardBody').addEventListener('click', ev => {
+  const a = ev.target.closest('[data-lb]');
+  if (a) { ev.preventDefault(); openLightbox(a.closest('.strip').__ph, +a.dataset.lb); return; }
+  const ae = ev.target.closest('[data-aer]');
+  if (ae) {
+    // Aerial thumbnail: switch the map to satellite and centre on the place
+    const [la, ln] = ae.dataset.aer.split(',').map(Number);
+    closeCard();
+    for (const b of Object.values(bases)) map.removeLayer(b);
+    bases['Satélite'].addTo(map); LS.set('base', 'Satélite');
+    map.setView([la, ln], 17);
+    status('Vista satélite. Para volver al mapa normal, usa el botón de capas', 5000);
+  }
+});
 
 async function loadPhoto(el) {
   const sci = el.dataset.photo.replace(/ /g, '_');
