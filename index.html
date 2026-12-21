@@ -30,10 +30,11 @@ html{background:#1f3d2b}
 #q::placeholder{color:#ffffffb3}
 #here{position:fixed;z-index:999;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 70px);border:0;border-radius:20px;padding:9px 16px;background:var(--acc);color:#fff;font-weight:600;box-shadow:0 2px 8px #0005;display:none;cursor:pointer}
 #here.on{display:block}
+.pvLbl{background:#e07a1f;color:#fff;font-weight:700;font-size:.8rem;border-radius:10px;padding:2px 8px;white-space:nowrap;box-shadow:0 1px 4px #0005;transform:translate(-50%,-50%);display:inline-block}
 #chip{position:fixed;z-index:999;left:10px;top:calc(env(safe-area-inset-top) + 110px);background:var(--sp);color:#fff;border-radius:18px;padding:7px 12px;font-weight:600;display:none;gap:8px;align-items:center;box-shadow:0 2px 8px #0005;cursor:pointer}
 #chip.on{display:flex}
 #addBtn{position:fixed;z-index:999;right:12px;bottom:calc(env(safe-area-inset-bottom) + 72px);width:54px;height:54px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:1.7rem;box-shadow:0 2px 10px #0006;cursor:pointer}
-#cross{display:none;position:fixed;z-index:998;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border:3px solid var(--acc);border-radius:50%;pointer-events:none;box-shadow:0 0 0 2px #fff}
+#cross{display:none;position:fixed;z-index:998;left:50%;top:50%;transform:none;width:40px;height:40px;margin:-20px 0 0 -20px;border:3px solid var(--acc);border-radius:50%;pointer-events:none;box-shadow:0 0 0 2px #fff}
 body.placing #cross{display:block}
 #status{pointer-events:none;position:fixed;z-index:1500;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 70px);background:#000d;color:#fff;padding:8px 14px;border-radius:14px;font-size:.85rem;display:none;max-width:90vw;text-align:center}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -196,9 +197,10 @@ label.l{display:block;font-weight:600;margin:10px 0 4px}
     <p class="hint">Oscura baja el brillo de la app y del mapa; útil de noche o al amanecer.</p>
     <label><input type="checkbox" id="bigText">Texto grande</label>
     <p class="hint">Aumenta el tamaño de las letras en toda la app.</p>
-    <label for="radius">Distancia de búsqueda (km)</label>
-    <input id="radius" type="number" min="1" max="50" value="25">
-    <p class="hint">Hasta dónde busca sitios de aves, rarezas y áreas al pulsar «Buscar aquí». Más distancia = más puntos, pero tarda un poco más. Máximo 50.</p>
+    <label for="radiusMode">Distancia de búsqueda</label>
+    <select id="radiusMode"><option value="auto">Automática: según el zoom del mapa</option><option value="km">Fija en kilómetros</option></select>
+    <input id="radius" type="number" min="1" max="50" value="25" aria-label="Kilómetros" style="margin-top:6px">
+    <p class="hint">Automática: acerca el mapa para buscar en una zona pequeña o aléjalo para una más grande. Fija: busca siempre los mismos kilómetros. En los dos casos, el círculo naranja muestra qué zona se buscará al pulsar «Buscar aquí». Máximo 50 km; más distancia = más puntos, pero tarda un poco más.</p>
     <label for="back">Días de avistamientos</label>
     <input id="back" type="number" min="1" max="30" value="14">
     <p class="hint">Cuántos días hacia atrás se tienen en cuenta para «qué se ha visto», las rarezas y los colores de actividad. Máximo 30.</p>
@@ -227,7 +229,7 @@ const LS = {
   get(k, d) { try { const v = localStorage.getItem('birdmap.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('birdmap.' + k, JSON.stringify(v)); } catch {} }
 };
-const cfg = Object.assign({ key: '', radius: 25, back: 14, locale: 'es', big: false, theme: 'auto', keep: 3 }, LS.get('cfg', {}));
+const cfg = Object.assign({ key: '', radius: 25, back: 14, locale: 'es', big: false, theme: 'auto', keep: 3, auto: true }, LS.get('cfg', {}));
 // Personal data: seen species (by lowercase scientific name), favourites, visited, notes, custom spots
 const mine = Object.assign({ seen: {}, favs: {}, visited: {}, notes: {}, custom: [] }, LS.get('mine', {}));
 const saveMine = () => LS.set('mine', mine);
@@ -388,7 +390,44 @@ function drawAreas() {
     L.circle([a.lat, a.lng], { radius: a.r * 1000, color: '#1f7a4d', weight: last ? 3 : 2, opacity: last ? .85 : .55, dashArray: '10 8', fill: true, fillOpacity: last ? .05 : .02, interactive: false }).addTo(L_.areas);
   });
 }
-function checkHere() { $('here').classList.add('on'); }
+function checkHere() { $('here').classList.add('on'); updatePreview(); }
+
+// Visible part of the map: between the header and the bottom sheet (the sheet covers the bottom of the map)
+function viewPoint() {
+  const sz = map.getSize(), mapTop = $('map').getBoundingClientRect().top;
+  const bottom = Math.max(80, Math.min(sz.y, $('sheet').getBoundingClientRect().top - mapTop));
+  return L.point(sz.x / 2, bottom / 2);
+}
+const viewCenter = () => map.containerPointToLatLng(viewPoint());
+// Automatic radius: the biggest circle that fits in the visible part of the map, 1-50 km
+function viewRadius() {
+  const p = viewPoint(), px = Math.min(p.x, p.y) * 0.92;
+  const km = map.distance(map.containerPointToLatLng(p), map.containerPointToLatLng(p.add([px, 0]))) / 1000;
+  return Math.min(50, Math.max(1, Math.round(km)));
+}
+const searchR = () => cfg.auto ? viewRadius() : cfg.radius;
+let curR = cfg.radius;
+// Put a place in the middle of the visible part of the map, not behind the sheet
+function centerOn(ll, zoom) {
+  map.setView(ll, zoom ?? map.getZoom(), { animate: false });
+  map.panBy(map.getSize().divideBy(2).subtract(viewPoint()), { animate: false });
+}
+// Preview of what "Buscar aquí" will search: orange dashed circle with its size in km
+const preview = L.layerGroup().addTo(map);
+function updatePreview() {
+  const p = viewPoint(), mapTop = $('map').getBoundingClientRect().top;
+  $('cross').style.left = p.x + 'px'; $('cross').style.top = (mapTop + p.y) + 'px';
+  preview.clearLayers();
+  const c = viewCenter(), r = searchR(), z = zones[zones.length - 1];
+  if (z && distKm(z, c) < z.r * 0.05 && Math.abs(z.r - r) < 1) return; // same as the last search: nothing new to show
+  L.circle(c, { radius: r * 1000, color: '#e07a1f', weight: 2.5, dashArray: '4 6', fill: false, interactive: false }).addTo(preview);
+  L.circleMarker(c, { radius: 4, color: '#fff', weight: 2, fillColor: '#e07a1f', fillOpacity: 1, interactive: false }).addTo(preview);
+  const top = L.latLng(c.lat + r / 111.32, c.lng);
+  L.marker(top, { interactive: false, keyboard: false, icon: L.divIcon({ className: '', iconSize: null, html: `<span class="pvLbl">${r} km</span>` }) }).addTo(preview);
+}
+map.on('move zoom', updatePreview);
+$('sheet').addEventListener('transitionend', updatePreview);
+addEventListener('resize', updatePreview);
 
 // Theme: automatic, light or dark (the map is darkened too, except satellite)
 const isDark = () => cfg.theme === 'dark' || (cfg.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -416,7 +455,7 @@ function locate(andSearch) {
   status('Buscando tu posición…', 0);
   navigator.geolocation.getCurrentPosition(pos => {
     me = { lat: pos.coords.latitude, lng: pos.coords.longitude }; drawMe();
-    map.setView([me.lat, me.lng], 12); status('');
+    centerOn([me.lat, me.lng], 12); status('');
     if (andSearch) search(me);
   }, () => {
     status('No se pudo obtener tu posición. Activa la ubicación para Safari en Ajustes del iPhone.', 7000);
@@ -426,7 +465,7 @@ function locate(andSearch) {
 if (navigator.geolocation) navigator.geolocation.watchPosition(p => { me = { lat: p.coords.latitude, lng: p.coords.longitude }; drawMe(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
 
 // ================= Data fetching =================
-const geoQ = c => `lat=${c.lat.toFixed(2)}&lng=${c.lng.toFixed(2)}&dist=${cfg.radius}`;
+const geoQ = c => `lat=${c.lat.toFixed(2)}&lng=${c.lng.toFixed(2)}&dist=${curR}`;
 async function fetchHotspots(c) {
   const j = await ebirdGet(`/ref/hotspot/geo?${geoQ(c)}&fmt=json`);
   data.region = j[0]?.subnational1Code || data.region;
@@ -463,7 +502,7 @@ function classify(t) {
 const OSM_KEYS = { van: 'vans', camp: 'camps', dump: 'dumps', hide: 'hides' };
 function splitOSM(items, c) {
   const out = { vans: [], camps: [], dumps: [], hides: [] };
-  for (const it of items) if (OSM_KEYS[it.kind] && distKm(c, it) <= cfg.radius) out[OSM_KEYS[it.kind]].push(it);
+  for (const it of items) if (OSM_KEYS[it.kind] && distKm(c, it) <= curR) out[OSM_KEYS[it.kind]].push(it);
   return out;
 }
 // Catalonia comes preloaded (data/osm-catalonia.json, refreshed weekly by a GitHub Action);
@@ -477,9 +516,9 @@ async function fetchOSM(c) {
       if (catData.items?.length) return splitOSM(catData.items, c);
     } catch {}
   }
-  const key = 'osm:' + c.lat.toFixed(1) + ',' + c.lng.toFixed(1) + ',' + cfg.radius, cached = LS.get(key, null);
+  const key = 'osm:' + c.lat.toFixed(1) + ',' + c.lng.toFixed(1) + ',' + curR, cached = LS.get(key, null);
   if (cached && Date.now() - cached.t < 7 * 864e5) return splitOSM(cached.items, c);
-  const R = Math.round(cfg.radius * 1000), a = `(around:${R},${c.lat},${c.lng})`;
+  const R = Math.round(curR * 1000), a = `(around:${R},${c.lat},${c.lng})`;
   const q = `[out:json][timeout:60];(nwr["tourism"="caravan_site"]${a};nwr["amenity"="parking"]["motorhome"~"yes|designated"]${a};nwr["amenity"="sanitary_dump_station"]${a};nwr["leisure"="bird_hide"]${a};nwr["tourism"="camp_site"]["caravans"="yes"]${a};);out center tags;`;
   let els = null;
   for (const url of OVERPASS) {
@@ -519,10 +558,11 @@ async function loadActivity(c) {
   drawHotspots(); renderNear();
 }
 
-async function search(c) {
+async function search(c, r) {
+  curR = r || searchR();
   LS.set('lastCenter', c);
   // A new search replaces any saved zone centred almost at the same place
-  const z = { lat: c.lat, lng: c.lng, r: cfg.radius };
+  const z = { lat: c.lat, lng: c.lng, r: curR };
   zones = zones.filter(a => distKm(a, c) > Math.min(a.r, z.r) * 0.3);
   if (!cfg.key) { status('Falta la clave de eBird (ajustes)', 6000); }
   status('Cargando aves, rarezas y áreas de autocaravana…', 0);
@@ -535,7 +575,7 @@ async function search(c) {
   if (hs.status === 'fulfilled') z.hotspots = hs.value; else errs.push(hs.reason.message);
   if (nt.status === 'fulfilled') z.notable = nt.value; else errs.push(nt.reason.message);
   if (sp.status === 'fulfilled') z.species = sp.value;
-  zones.push(z); trimZones(); mergeZones(); drawAreas();
+  zones.push(z); trimZones(); mergeZones(); drawAreas(); updatePreview();
   data.center = c;
   refreshUI();
   status(`${data.hotspots.length} sitios de aves · ${data.notable.length} rarezas · buscando áreas de autocaravana…`, 0);
@@ -955,7 +995,7 @@ document.addEventListener('click', async ev => {
     if (d.refresh) { const e = cardEnt; e && openEnt(e.id); } else t.classList.toggle('on', !!mine.seen[k]);
     renderSpp(); renderRare(); renderMine(); return;
   }
-  if (d.open) { openEnt(d.open); const e = ents[d.open]; if (e) map.setView([e.lat, e.lng], Math.max(map.getZoom(), 13)); return; }
+  if (d.open) { openEnt(d.open); const e = ents[d.open]; if (e) centerOn([e.lat, e.lng], Math.max(map.getZoom(), 13)); return; }
   if (d.sp) return showSpecies(d.sp);
   if (d.route) return bikeRoute(ents[d.route]);
   if (d.targets) {
@@ -1049,7 +1089,7 @@ function openHelp() {
     <p>Para identificar un pájaro por foto y apuntar lo que ves, usa <b>Birda</b>; para reconocerlo por el canto, <b>Merlin</b>.</p>
     <p>Abajo: <b>Cerca</b> (sitios por distancia, actividad u hoy), <b>Rarezas</b>, <b>Especies</b> de la zona y <b>Míos</b> (favoritos, notas y tu lista).</p>
     <p>Arriba: busca una especie para ver dónde se ha visto; el botón de capas (el de las hojas apiladas) muestra u oculta cada tipo de icono y cambia a satélite o relieve.</p>
-    <p>«Buscar aquí» busca alrededor del centro del mapa. Las últimas búsquedas se quedan en el mapa a la vez, cada una marcada con un círculo verde discontinuo (la más reciente, más marcada). Cuántas se guardan se elige en Ajustes.</p>
+    <p>«Buscar aquí» busca dentro del círculo naranja, que aparece al mover el mapa. Su tamaño depende del zoom: acerca el mapa para una zona pequeña o aléjalo para una grande (máx. 50 km). Las últimas búsquedas se quedan en el mapa a la vez, cada una marcada con un círculo verde discontinuo (la más reciente, más marcada). Cuántas se guardan se elige en Ajustes.</p>
     <p>El botón <b>＋</b> guarda un sitio tuyo (por ejemplo, un buen sitio para dormir).</p></div>`);
 }
 $('helpBtn').addEventListener('click', () => { $('settings').classList.remove('open'); openHelp(); });
@@ -1063,7 +1103,7 @@ $('q').addEventListener('change', () => {
   s ? showSpecies(s.code) : status('No encuentro esa especie entre las vistas en la zona estos días', 5000);
 });
 $('btnLocate').addEventListener('click', () => locate(false));
-$('here').addEventListener('click', () => { const c = map.getCenter(); search({ lat: c.lat, lng: c.lng }); });
+$('here').addEventListener('click', () => { const c = viewCenter(); search({ lat: c.lat, lng: c.lng }); });
 let actTimer;
 map.on('moveend', () => {
   checkHere();
@@ -1074,23 +1114,25 @@ let placing = false;
 $('addBtn').addEventListener('click', () => {
   placing = !placing; document.body.classList.toggle('placing', placing); $('addBtn').textContent = placing ? '✓' : '＋';
   if (placing) status('Mueve el mapa hasta dejar el círculo donde quieras y pulsa ✓', 6000);
-  else cardAdd(map.getCenter());
+  else cardAdd(viewCenter());
 });
 map.on('click', () => { $('sheet').classList.remove('open'); });
 
 // Settings
 function openSettings() {
   $('key').value = cfg.key; $('radius').value = cfg.radius; $('back').value = cfg.back; $('locale').value = cfg.locale; $('bigText').checked = cfg.big;
+  $('radiusMode').value = cfg.auto ? 'auto' : 'km'; $('radius').style.display = cfg.auto ? 'none' : '';
   $('theme').value = cfg.theme || 'auto'; $('adv').open = !cfg.key; $('keep').value = cfg.keep;
   $('settings').classList.add('open');
 }
 $('btnSettings').addEventListener('click', openSettings);
+$('radiusMode').addEventListener('change', () => { $('radius').style.display = $('radiusMode').value === 'auto' ? 'none' : ''; });
 $('cancel').addEventListener('click', () => $('settings').classList.remove('open'));
 $('setForm').addEventListener('submit', e => {
   e.preventDefault();
   const oldLocale = cfg.locale, oldBack = cfg.back;
   cfg.key = $('key').value.trim();
-  cfg.radius = Math.min(50, Math.max(1, +$('radius').value || 25));
+  cfg.radius = Math.min(50, Math.max(1, +$('radius').value || 25)); cfg.auto = $('radiusMode').value === 'auto';
   cfg.back = Math.min(30, Math.max(1, +$('back').value || 14));
   cfg.locale = $('locale').value; cfg.big = $('bigText').checked; cfg.theme = $('theme').value;
   cfg.keep = Math.min(10, Math.max(1, Math.round(+$('keep').value) || 3));
@@ -1098,6 +1140,7 @@ $('setForm').addEventListener('submit', e => {
   if (oldLocale !== cfg.locale || oldBack !== cfg.back) { for (const k in recentCache) delete recentCache[k]; for (const k in activity) delete activity[k]; LS.set('activity', activity); zones = []; }
   saveZones(); mergeZones(); drawAreas();
   $('settings').classList.remove('open');
+  updatePreview();
   search(data.center || ref());
 });
 const applyBig = () => document.documentElement.classList.toggle('big', !!cfg.big);
