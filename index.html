@@ -27,7 +27,6 @@ button,input,select,textarea{font:inherit;color:inherit}
 #q::placeholder{color:#ffffffb3}
 #here{position:fixed;z-index:999;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 70px);border:0;border-radius:20px;padding:9px 16px;background:var(--acc);color:#fff;font-weight:600;box-shadow:0 2px 8px #0005;display:none;cursor:pointer}
 #here.on{display:block}
-#here.in{background:var(--bg);color:var(--acc);border:2px solid var(--acc);font-weight:700}
 #chip{position:fixed;z-index:999;left:10px;top:calc(env(safe-area-inset-top) + 110px);background:var(--sp);color:#fff;border-radius:18px;padding:7px 12px;font-weight:600;display:none;gap:8px;align-items:center;box-shadow:0 2px 8px #0005;cursor:pointer}
 #chip.on{display:flex}
 #addBtn{position:fixed;z-index:999;right:12px;bottom:calc(env(safe-area-inset-bottom) + 72px);width:54px;height:54px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:1.7rem;box-shadow:0 2px 10px #0006;cursor:pointer}
@@ -69,7 +68,7 @@ body.placing #cross{display:block}
   <button class="rb" id="btnLayers" aria-label="Capas del mapa"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 8l10 5 10-5z"/><path d="m2 13 10 5 10-5"/></svg></button>
   <button class="rb" id="btnSettings" aria-label="Ajustes"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
 </div>
-<button id="here">Buscar en esta zona</button>
+<button id="here">Buscar aquí</button>
 <div id="layers" role="dialog" aria-label="Capas del mapa"></div>
 <button id="addBtn" aria-label="Añadir un sitio mío">＋</button><div id="cross"></div>
 <div id="chip"><span id="chipTxt"></span><span aria-hidden="true">✕</span></div>
@@ -196,10 +195,13 @@ label.l{display:block;font-weight:600;margin:10px 0 4px}
     <p class="hint">Aumenta el tamaño de las letras en toda la app.</p>
     <label for="radius">Distancia de búsqueda (km)</label>
     <input id="radius" type="number" min="1" max="50" value="25">
-    <p class="hint">Hasta dónde busca sitios de aves, rarezas y áreas al pulsar «Buscar en esta zona». Más distancia = más puntos, pero tarda un poco más. Máximo 50.</p>
+    <p class="hint">Hasta dónde busca sitios de aves, rarezas y áreas al pulsar «Buscar aquí». Más distancia = más puntos, pero tarda un poco más. Máximo 50.</p>
     <label for="back">Días de avistamientos</label>
     <input id="back" type="number" min="1" max="30" value="14">
     <p class="hint">Cuántos días hacia atrás se tienen en cuenta para «qué se ha visto», las rarezas y los colores de actividad. Máximo 30.</p>
+    <label for="keep">Búsquedas que se guardan en el mapa</label>
+    <input id="keep" type="number" min="1" max="10" value="3">
+    <p class="hint">Cuántas búsquedas seguidas se mantienen a la vez en el mapa (también sin cobertura). Cuantas más, más puntos y más lento puede ir el teléfono. Recomendado: 3. Máximo 10.</p>
     <label for="locale">Idioma de los nombres de pájaros</label>
     <select id="locale"><option value="es">Castellano</option><option value="ca">Català</option><option value="en">English</option></select>
     <p class="hint">Cómo aparecen escritos los nombres de las especies.</p>
@@ -222,7 +224,7 @@ const LS = {
   get(k, d) { try { const v = localStorage.getItem('birdmap.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('birdmap.' + k, JSON.stringify(v)); } catch {} }
 };
-const cfg = Object.assign({ key: '', radius: 25, back: 14, locale: 'es', big: false, theme: 'auto' }, LS.get('cfg', {}));
+const cfg = Object.assign({ key: '', radius: 25, back: 14, locale: 'es', big: false, theme: 'auto', keep: 3 }, LS.get('cfg', {}));
 // Personal data: seen species (by lowercase scientific name), favourites, visited, notes, custom spots
 const mine = Object.assign({ seen: {}, favs: {}, visited: {}, notes: {}, custom: [] }, LS.get('mine', {}));
 const saveMine = () => LS.set('mine', mine);
@@ -336,7 +338,7 @@ const LAYERS = [
   ['vans', '#2b6cb0', G.van('#2b6cb0'), 1, 'Autocaravana'], ['camps', '#0f766e', G.tent, 1, 'Campings'],
   ['hides', '#8a5a2b', G.bino, 0, 'Observatorios'], ['dumps', '#5a67d8', G.drop, 0, 'Puntos de vaciado'],
   ['mine', '#1f7a4d', G.flag, 0, 'Mis sitios'],
-  ['areas', '#1f7a4d', '<circle cx="12" cy="12" r="7.5" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="4 3"/>', 0, 'Zona buscada']
+  ['areas', '#1f7a4d', '<circle cx="12" cy="12" r="7.5" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="4 3"/>', 0, 'Zonas buscadas']
 ];
 const layerOn = Object.assign({ hot: 1, rare: 1, vans: 1, camps: 1, hides: 1, dumps: 0, mine: 1, areas: 1 }, LS.get('layersOn', {}));
 for (const [k] of LAYERS) layerOn[k] ? map.addLayer(L_[k]) : map.removeLayer(L_[k]);
@@ -359,21 +361,31 @@ $('btnLayers').addEventListener('click', () => {
 });
 map.on('click movestart', closeLayers);
 
-// Searched zones: dashed circles so it is clear what has been loaded; "Buscar en esta zona" shows outside them
-const areas = LS.get('areas', []);
+// Searched zones: the results of the last cfg.keep searches stay on the map together, each drawn as a dashed circle
+const ZONE_KEYS = ['hotspots', 'notable', 'vans', 'camps', 'dumps', 'hides', 'species'];
+let zones = LS.get('zones', []);
+if (!zones.length && data.center) zones = [Object.assign({ lat: data.center.lat, lng: data.center.lng, r: cfg.radius }, ...ZONE_KEYS.map(k => ({ [k]: data[k] || [] })))];
+function mergeZones() {
+  // Newest zone first, so its fresher copy of a repeated place wins
+  for (const k of ZONE_KEYS) {
+    const seen = new Set(), out = [];
+    for (let i = zones.length - 1; i >= 0; i--) for (const o of zones[i][k] || []) {
+      const id = k === 'species' ? o.code : o.id;
+      if (seen.has(id)) continue; seen.add(id); out.push(o);
+    }
+    data[k] = out;
+  }
+}
+function trimZones() { while (zones.length > cfg.keep) zones.shift(); }
+function saveZones() { trimZones(); LS.set('zones', zones); }
 function drawAreas() {
   L_.areas.clearLayers();
-  // Only the zone whose results are on screen is drawn, so the circle always matches what is shown
-  const a = areas[areas.length - 1];
-  if (a) L.circle([a.lat, a.lng], { radius: a.r * 1000, color: '#1f7a4d', weight: 3, opacity: .85, dashArray: '10 8', fill: true, fillOpacity: .04, interactive: false }).addTo(L_.areas);
+  zones.forEach((a, i) => {
+    const last = i === zones.length - 1;
+    L.circle([a.lat, a.lng], { radius: a.r * 1000, color: '#1f7a4d', weight: last ? 3 : 2, opacity: last ? .85 : .55, dashArray: '10 8', fill: true, fillOpacity: last ? .05 : .02, interactive: false }).addTo(L_.areas);
+  });
 }
-function checkHere() {
-  // The button is always available; it only changes look and text depending on where the map is
-  const a = areas[areas.length - 1], inside = !!a && distKm(a, map.getCenter()) < a.r * 0.6;
-  $('here').classList.toggle('on', !!(data.center || a));
-  $('here').classList.toggle('in', inside);
-  $('here').textContent = inside ? 'Volver a buscar aquí' : 'Buscar en esta zona';
-}
+function checkHere() { $('here').classList.add('on'); }
 
 // Theme: automatic, light or dark (the map is darkened too, except satellite)
 const isDark = () => cfg.theme === 'dark' || (cfg.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -506,26 +518,30 @@ async function loadActivity(c) {
 
 async function search(c) {
   LS.set('lastCenter', c);
-  areas.push({ lat: c.lat, lng: c.lng, r: cfg.radius }); while (areas.length > 1) areas.shift();
-  LS.set('areas', areas); drawAreas(); checkHere();
+  // A new search replaces any saved zone centred almost at the same place
+  const z = { lat: c.lat, lng: c.lng, r: cfg.radius };
+  zones = zones.filter(a => distKm(a, c) > Math.min(a.r, z.r) * 0.3);
   if (!cfg.key) { status('Falta la clave de eBird (ajustes)', 6000); }
   status('Cargando aves, rarezas y áreas de autocaravana…', 0);
   const errs = [];
   // OpenStreetMap is slow: start it now, but show the bird data as soon as eBird answers
-  const osmP = fetchOSM(c).then(v => Object.assign(data, v)).catch(e => errs.push(e.message));
+  const osmP = fetchOSM(c).then(v => Object.assign(z, v)).catch(e => errs.push(e.message));
   const [hs, nt, sp] = await Promise.allSettled([
     cfg.key ? fetchHotspots(c) : [], cfg.key ? fetchNotable(c) : [], cfg.key ? fetchAreaSpecies(c) : []
   ]);
-  if (hs.status === 'fulfilled') data.hotspots = hs.value; else errs.push(hs.reason.message);
-  if (nt.status === 'fulfilled') data.notable = nt.value; else errs.push(nt.reason.message);
-  if (sp.status === 'fulfilled') data.species = sp.value;
+  if (hs.status === 'fulfilled') z.hotspots = hs.value; else errs.push(hs.reason.message);
+  if (nt.status === 'fulfilled') z.notable = nt.value; else errs.push(nt.reason.message);
+  if (sp.status === 'fulfilled') z.species = sp.value;
+  zones.push(z); trimZones(); mergeZones(); drawAreas();
   data.center = c;
   refreshUI();
   status(`${data.hotspots.length} sitios de aves · ${data.notable.length} rarezas · buscando áreas de autocaravana…`, 0);
   if (cfg.key) fetchToday(c).then(t => { data.today = t; if (sortMode === 'today') renderNear(); }).catch(() => {});
   loadActivity(c);
   await osmP;
-  LS.set('lastData', data);
+  mergeZones(); saveZones();
+  // The merged lists live in "zones"; lastData keeps only the small per-search extras
+  LS.set('lastData', { today: data.today, center: data.center });
   drawRest(); renderNear();
   status(errs.length ? 'Algunos datos no cargaron: ' + [...new Set(errs)].join(' · ') : `${data.hotspots.length} sitios de aves · ${data.notable.length} rarezas · ${data.vans.length} para autocaravana`, errs.length ? 7000 : 3500);
 }
@@ -594,7 +610,7 @@ function renderNear() {
   $('lNear').innerHTML = items.slice(0, 80).map(({ e, d }) => `<div class="row" data-open="${esc(e.id)}">${dotFor(e)}
     <div class="t">${esc(e.name || 'Sitio autocaravana')}${rl.has(e.id) ? '<span class="badge b-rare">RAREZA</span>' : ''}${mine.favs[e.id] ? ' ★' : ''}
     <small>${e.kind === 'hot' ? esc(hotSub(e)) : esc(vanTags(e.tags).slice(0, 3).join(' · '))}</small></div><small>${fmtKm(d)}</small></div>`).join('')
-    || '<p class="mut">Aún no hay datos. Pulsa «Buscar en esta zona» o mueve el mapa.</p>';
+    || '<p class="mut">Aún no hay datos. Pulsa «Buscar aquí» o mueve el mapa.</p>';
 }
 function renderRare() {
   const r = ref();
@@ -1030,7 +1046,7 @@ function openHelp() {
     <p>Para identificar un pájaro por foto y apuntar lo que ves, usa <b>Birda</b>; para reconocerlo por el canto, <b>Merlin</b>.</p>
     <p>Abajo: <b>Cerca</b> (sitios por distancia, actividad u hoy), <b>Rarezas</b>, <b>Especies</b> de la zona y <b>Míos</b> (favoritos, notas y tu lista).</p>
     <p>Arriba: busca una especie para ver dónde se ha visto; el botón de capas (el de las hojas apiladas) muestra u oculta cada tipo de icono y cambia a satélite o relieve.</p>
-    <p>La línea verde discontinua marca la zona cuyos resultados ves ahora. El botón de arriba busca siempre alrededor del centro del mapa: dentro de la zona dice «Volver a buscar aquí» y, si te alejas, se pone verde y dice «Buscar en esta zona».</p>
+    <p>«Buscar aquí» busca alrededor del centro del mapa. Las últimas búsquedas se quedan en el mapa a la vez, cada una marcada con un círculo verde discontinuo (la más reciente, más marcada). Cuántas se guardan se elige en Ajustes.</p>
     <p>El botón <b>＋</b> guarda un sitio tuyo (por ejemplo, un buen sitio para dormir).</p></div>`);
 }
 $('helpBtn').addEventListener('click', () => { $('settings').classList.remove('open'); openHelp(); });
@@ -1062,7 +1078,7 @@ map.on('click', () => { $('sheet').classList.remove('open'); });
 // Settings
 function openSettings() {
   $('key').value = cfg.key; $('radius').value = cfg.radius; $('back').value = cfg.back; $('locale').value = cfg.locale; $('bigText').checked = cfg.big;
-  $('theme').value = cfg.theme || 'auto'; $('adv').open = !cfg.key;
+  $('theme').value = cfg.theme || 'auto'; $('adv').open = !cfg.key; $('keep').value = cfg.keep;
   $('settings').classList.add('open');
 }
 $('btnSettings').addEventListener('click', openSettings);
@@ -1074,8 +1090,10 @@ $('setForm').addEventListener('submit', e => {
   cfg.radius = Math.min(50, Math.max(1, +$('radius').value || 25));
   cfg.back = Math.min(30, Math.max(1, +$('back').value || 14));
   cfg.locale = $('locale').value; cfg.big = $('bigText').checked; cfg.theme = $('theme').value;
+  cfg.keep = Math.min(10, Math.max(1, Math.round(+$('keep').value) || 3));
   LS.set('cfg', cfg); applyBig(); applyTheme();
-  if (oldLocale !== cfg.locale || oldBack !== cfg.back) { for (const k in recentCache) delete recentCache[k]; for (const k in activity) delete activity[k]; LS.set('activity', activity); }
+  if (oldLocale !== cfg.locale || oldBack !== cfg.back) { for (const k in recentCache) delete recentCache[k]; for (const k in activity) delete activity[k]; LS.set('activity', activity); zones = []; }
+  saveZones(); mergeZones(); drawAreas();
   $('settings').classList.remove('open');
   search(data.center || ref());
 });
@@ -1087,7 +1105,7 @@ const applyBig = () => document.documentElement.classList.toggle('big', !!cfg.bi
   const m = location.hash.match(/k=([^&]+)/);
   if (m) { cfg.key = decodeURIComponent(m[1]); LS.set('cfg', cfg); history.replaceState(null, '', location.pathname); }
 }
-applyBig(); applyTheme(); drawAreas(); checkHere();
+applyBig(); applyTheme(); mergeZones(); drawAreas(); checkHere();
 navigator.storage?.persist?.().catch(() => {});   // ask the browser not to wipe favourites and notes
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 for (const c of mine.custom) reg(c);
