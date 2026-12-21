@@ -98,6 +98,7 @@ body.placing #cross{display:block}
 .tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0}
 .pill{border:1px solid var(--line);background:var(--bg2);border-radius:16px;padding:6px 12px;font-size:.85rem;font-weight:600;cursor:pointer}
 .pill.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.sth{width:46px;height:46px;border-radius:10px;flex:none;background:var(--bg2) center/cover no-repeat;cursor:pointer}
 .tick{border:2px solid var(--line);border-radius:50%;width:30px;height:30px;background:none;flex:none;font-weight:900;color:#fff;cursor:pointer}
 .tick.on{background:var(--acc);border-color:var(--acc)}
 .badge{display:inline-block;border-radius:6px;padding:1px 6px;font-size:.72rem;font-weight:800;vertical-align:1px;margin-left:4px}
@@ -689,7 +690,7 @@ function renderRare() {
   const r = ref();
   const items = [...data.notable].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   $('tRare').textContent = items.length || '0';
-  $('lRare').innerHTML = items.map(o => `<div class="row" data-open="${esc(o.id)}">${dotFor(o)}<div class="t">${esc(o.name)}${!mine.seen[sciKey(o.sci)] ? '<span class="badge b-new">NUEVA</span>' : ''}${o.reviewed ? '' : '<span class="badge b-unrev">sin revisar</span>'}
+  $('lRare').innerHTML = items.map(o => `<div class="row" data-open="${esc(o.id)}">${dotFor(o)}${thumb(o.sci)}<div class="t">${esc(o.name)}${!mine.seen[sciKey(o.sci)] ? '<span class="badge b-new">NUEVA</span>' : ''}${o.reviewed ? '' : '<span class="badge b-unrev">sin revisar</span>'}
     <small>${esc(o.place)} · ${fmtAgo(o.date)}${o.count ? ' · ' + esc(o.count) + ' ej.' : ''}</small></div><small>${fmtKm(distKm(r, o))}</small></div>`).join('')
     || '<p class="mut">No hay rarezas recientes en esta zona.</p>';
 }
@@ -699,7 +700,7 @@ function renderSpp() {
   const list = data.species.filter(s => (!onlyMissing || !mine.seen[sciKey(s.sci)]) && (!f || s.name.toLowerCase().includes(f) || s.sci.toLowerCase().includes(f)));
   const missing = data.species.filter(s => !mine.seen[sciKey(s.sci)]).length;
   $('tSpp').textContent = data.species.length ? `${missing} nuevas` : '–';
-  $('lSpp').innerHTML = list.map(s => `<div class="row"><button class="tick${mine.seen[sciKey(s.sci)] ? ' on' : ''}" data-seen="${esc(s.sci)}" aria-label="Marcar como vista">✓</button>
+  $('lSpp').innerHTML = list.map(s => `<div class="row"><button class="tick${mine.seen[sciKey(s.sci)] ? ' on' : ''}" data-seen="${esc(s.sci)}" aria-label="Marcar como vista">✓</button>${thumb(s.sci)}
     <div class="t" data-sp="${esc(s.code)}">${esc(s.name)}<small><i>${esc(s.sci)}</i> · ${esc(s.place)} · ${fmtAgo(s.date)}</small></div></div>`).join('')
     || '<p class="mut">Nada que mostrar.</p>';
 }
@@ -792,7 +793,7 @@ function cardHot(h) {
     const rs = new Set(rares.map(o => o.code));
     const newN = obs.filter(o => !mine.seen[sciKey(o.sciName)]).length;
     $('recentBox').className = '';
-    $('recentBox').innerHTML = obs.length ? `<p class="mut">${obs.length} especies · ${newN} nuevas para ti</p>` + obs.map(o => `<div class="row"><button class="tick${mine.seen[sciKey(o.sciName)] ? ' on' : ''}" data-seen="${esc(o.sciName)}" aria-label="Marcar como vista">✓</button>
+    $('recentBox').innerHTML = obs.length ? `<p class="mut">${obs.length} especies · ${newN} nuevas para ti</p>` + obs.map(o => `<div class="row"><button class="tick${mine.seen[sciKey(o.sciName)] ? ' on' : ''}" data-seen="${esc(o.sciName)}" aria-label="Marcar como vista">✓</button>${thumb(o.sciName)}
       <div class="t" data-sp="${esc(o.speciesCode)}">${esc(o.comName)}${rs.has(o.speciesCode) ? '<span class="badge b-rare">RAREZA</span>' : ''}${!mine.seen[sciKey(o.sciName)] ? '<span class="badge b-new">NUEVA</span>' : ''}
       <small>${o.howMany ? esc(o.howMany) + ' ej. · ' : ''}${fmtAgo(o.obsDt)}</small></div></div>`).join('') : '<p class="mut">Nadie ha apuntado nada estos días.</p>';
   }).catch(err => { if (cardEnt === h) $('recentBox').textContent = err.message; });
@@ -912,6 +913,50 @@ $('cardBody').addEventListener('click', ev => {
     status('Vista satélite. Para volver al mapa normal, usa el botón de capas', 5000);
   }
 });
+
+// Small bird photos in the species lists (Wikipedia): loaded only when they scroll into view, then kept on the phone
+const thumbs = LS.get('thumbs', {});
+const thumb = sci => sci ? `<span class="sth" data-th="${esc(sci)}" role="img" aria-label="Foto"></span>` : '';
+let thumbQ = [], thumbBusy = 0, thumbSaveT;
+async function wikiPhoto(sci) {
+  if (sci in thumbs) return thumbs[sci];
+  let out = null;
+  for (const lang of [...new Set([cfg.locale, 'es', 'en'])]) {
+    let r;
+    try { r = await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(sci.replace(/ /g, '_'))}`); }
+    catch { return null; } // no coverage: try again another time, do not remember "no photo"
+    if (!r.ok) continue;
+    const j = await r.json();
+    if (j.thumbnail?.source) {
+      out = { s: j.thumbnail.source, b: j.originalimage?.width > 1280 ? j.thumbnail.source.replace(/\/\d+px-/, '/1280px-') : (j.originalimage?.source || j.thumbnail.source) };
+      break;
+    }
+  }
+  thumbs[sci] = out;
+  clearTimeout(thumbSaveT); thumbSaveT = setTimeout(() => LS.set('thumbs', thumbs), 2000);
+  return out;
+}
+function setThumb(el, p) { el.style.backgroundImage = `url("${p.s}")`; el.dataset.src = p.s; el.dataset.big = p.b; el.classList.add('ok'); }
+function pumpThumbs() {
+  while (thumbBusy < 4 && thumbQ.length) {
+    const el = thumbQ.shift(); thumbBusy++;
+    wikiPhoto(el.dataset.th).then(p => { if (p) setThumb(el, p); }).finally(() => { thumbBusy--; pumpThumbs(); });
+  }
+}
+const thumbIO = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) { thumbIO.unobserve(e.target); thumbQ.push(e.target); pumpThumbs(); }
+}), { rootMargin: '300px' });
+new MutationObserver(() => document.querySelectorAll('.sth:not([data-w])').forEach(el => {
+  el.dataset.w = 1;
+  const p = thumbs[el.dataset.th];
+  if (p) setThumb(el, p); else if (p !== null) thumbIO.observe(el);
+})).observe(document.body, { childList: true, subtree: true });
+// Tapping a list photo enlarges it (and does not open the row)
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('.sth.ok'); if (!t) return;
+  ev.preventDefault(); ev.stopPropagation();
+  openLightbox([{ src: t.dataset.src, big: t.dataset.big, by: 'Wikipedia' }], 0);
+}, true);
 
 async function loadPhoto(el) {
   const sci = el.dataset.photo.replace(/ /g, '_');
@@ -1035,7 +1080,7 @@ document.addEventListener('click', async ev => {
       for (let i = 0; i < codes.length; i += 100) tax.push(...await ebirdGet(`/ref/taxonomy/ebird?species=${codes.slice(i, i + 100).join(',')}&fmt=json&locale=${cfg.locale}`));
       const sp = tax.filter(x => x.category === 'species'), miss = sp.filter(x => !mine.seen[sciKey(x.sciName)]);
       box.innerHTML = `<p class="mut">${sp.length} especies registradas aquí en total · te faltan ${miss.length}</p>` +
-        miss.map(x => `<div class="row"><button class="tick" data-seen="${esc(x.sciName)}" aria-label="Marcar como vista">✓</button><div class="t" data-sp="${esc(x.speciesCode)}">${esc(x.comName)}<small><i>${esc(x.sciName)}</i></small></div></div>`).join('');
+        miss.map(x => `<div class="row"><button class="tick" data-seen="${esc(x.sciName)}" aria-label="Marcar como vista">✓</button>${thumb(x.sciName)}<div class="t" data-sp="${esc(x.speciesCode)}">${esc(x.comName)}<small><i>${esc(x.sciName)}</i></small></div></div>`).join('');
     } catch (err) { box.textContent = err.message; }
     return;
   }
