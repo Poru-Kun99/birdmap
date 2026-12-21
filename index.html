@@ -62,13 +62,20 @@ body.placing #cross{display:block}
 .mk.sq{border-radius:8px}
 .mk b{position:absolute;right:-6px;top:-6px;width:18px;height:18px;border-radius:50%;background:var(--gold);border:2px solid #fff;display:grid;place-items:center}
 .mk b svg{width:11px;height:11px}
+.mk.fav{border:3px solid var(--gold)}
+.mk u{position:absolute;left:-7px;top:-7px;width:18px;height:18px;border-radius:50%;background:var(--gold);color:#fff;border:2px solid #fff;font:900 10px/14px system-ui;text-align:center;text-decoration:none}
+.svc{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;margin:8px 0}
+.svc span{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;background:color-mix(in srgb,var(--acc) 14%,transparent);font-size:.8rem;font-weight:700}
+.svc b{font-size:1.4rem;line-height:1.1}
+.svc .no{background:var(--bg2);color:var(--mut);text-decoration:line-through}.svc .no b{opacity:.35}
+#cardFav{border:0;background:none;color:var(--gold);font-size:1.8rem;line-height:1;min-width:44px;min-height:44px;margin-top:-8px;cursor:pointer}
 .mk i{position:absolute;left:-5px;bottom:-5px;width:14px;height:14px;border-radius:50%;background:#fff;color:var(--acc);font:900 10px/14px system-ui;text-align:center;font-style:normal}
 .cl{display:grid;place-items:center;border-radius:50%;color:#fff;font-weight:800;border:3px solid #fff;box-shadow:0 1px 6px #0007}
 .me{width:18px;height:18px;border-radius:50%;background:#0a84ff;border:3px solid #fff;box-shadow:0 0 0 6px #0a84ff33}
 </style>
 <div class="bar">
   <button class="rb" id="btnLocate" aria-label="Centrar en mi posición"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
-  <input id="q" list="spList" placeholder="Buscar especie…" autocomplete="off" enterkeyhint="search">
+  <input id="q" list="spList" placeholder="Buscar pájaro o lugar…" autocomplete="off" enterkeyhint="search">
   <datalist id="spList"></datalist>
   <button class="rb" id="btnLayers" aria-label="Capas del mapa"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 8l10 5 10-5z"/><path d="m2 13 10 5 10-5"/></svg></button>
   <button class="rb" id="btnSettings" aria-label="Ajustes"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
@@ -111,7 +118,7 @@ body.placing #cross{display:block}
     <button data-tab="near" class="on">Cerca<small id="tNear">–</small></button>
     <button data-tab="rare">Rarezas<small id="tRare">–</small></button>
     <button data-tab="spp">Especies<small id="tSpp">–</small></button>
-    <button data-tab="mine">Míos<small id="tMine">–</small></button>
+    <button data-tab="mine">Favoritos<small id="tMine">–</small></button>
   </div>
   <div class="pane on" id="p-near">
     <div class="tools"><button class="pill on" data-sort="dist">Más cerca</button><button class="pill" data-sort="act">Más activos</button><button class="pill" data-sort="spp">Más especies</button><button class="pill" data-sort="today">Hoy</button><button class="pill" data-sort="van">Autocaravana</button></div>
@@ -120,8 +127,8 @@ body.placing #cross{display:block}
   </div>
   <div class="pane" id="p-rare"><p class="mut" style="margin:6px 0">Especies poco habituales para la zona según eBird. Las marcadas «sin revisar» aún no las ha validado un revisor.</p><div id="lRare"></div></div>
   <div class="pane" id="p-spp">
-    <div class="tools"><input id="sppFilter" placeholder="Filtrar…" style="flex:1;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg)"><button class="pill" id="onlyMissing">Solo me faltan</button></div>
-    <p class="mut" style="margin:2px 0 6px">Vistas en la zona en los últimos días. Toca el círculo para marcarla como vista; toca el nombre para verla en el mapa.</p>
+    <div class="tools"><input id="sppFilter" placeholder="Filtrar…" style="flex:1;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg)"></div>
+    <p class="mut" style="margin:2px 0 6px">Vistas en la zona en los últimos días. Toca el nombre para ver en el mapa dónde se ha visto; toca la foto para ampliarla.</p>
     <div id="lSpp"></div>
   </div>
   <div class="pane" id="p-mine"><div id="lMine"></div></div>
@@ -163,7 +170,7 @@ textarea{min-height:70px}
 label.l{display:block;font-weight:600;margin:10px 0 4px}
 </style>
 <div id="card" role="dialog" aria-modal="false">
-  <div id="cardHead"><h2 id="cardTitle"></h2><button id="cardClose" aria-label="Cerrar">✕</button></div>
+  <div id="cardHead"><h2 id="cardTitle"></h2><button id="cardFav" aria-label="Guardar en favoritos" hidden>☆</button><button id="cardClose" aria-label="Cerrar">✕</button></div>
   <div id="cardBody"></div>
 </div>
 
@@ -220,6 +227,10 @@ label.l{display:block;font-weight:600;margin:10px 0 4px}
       <label for="key">Clave de eBird</label>
       <input id="key" autocomplete="off" placeholder="Pega la clave">
       <p class="hint">Permite a la app leer los datos de eBird. Ya viene puesta: no hace falta tocarla.</p>
+      <label>Copia de seguridad</label>
+      <div class="act" style="margin-top:6px"><button type="button" id="saveBackup">Guardar copia</button><button type="button" id="loadBackupBtn">Cargar copia</button></div>
+      <input type="file" id="loadBackup" accept=".json,application/json" hidden>
+      <p class="hint">Guarda tus favoritos, notas y sitios en un archivo; útil antes de cambiar de móvil o de volver a instalar la app.</p>
     </details>
     <div class="act"><button type="button" id="cancel">Cancelar</button><button id="save">Guardar</button></div>
   </form>
@@ -324,15 +335,15 @@ function level(h) {
   return d <= 3 ? 3 : d <= 14 ? 2 : d <= 60 ? 1 : 0;
 }
 const rareLocs = () => new Set(data.notable.map(o => o.locId));
-function mkIcon(color, glyph, size, { sq = false, star = false, mark = '' } = {}) {
+function mkIcon(color, glyph, size, { sq = false, star = false, mark = '', fav = false } = {}) {
   return L.divIcon({
     className: '', iconSize: [size, size], iconAnchor: [size / 2, size / 2],
-    html: `<div class="mk${sq ? ' sq' : ''}" style="background:${color};width:${size}px;height:${size}px">${svg(glyph)}${star ? `<b>${svg(G.star)}</b>` : ''}${mark ? `<i>${mark}</i>` : ''}</div>`
+    html: `<div class="mk${sq ? ' sq' : ''}${fav ? ' fav' : ''}" style="background:${color};width:${size}px;height:${size}px">${svg(glyph)}${fav ? '<u>★</u>' : ''}${star ? `<b>${svg(G.star)}</b>` : ''}${mark ? `<i>${mark}</i>` : ''}</div>`
   });
 }
 const hotIcon = (h, rare) => {
   const lv = level(h), size = 30 + Math.min(h.species || 0, 300) / 30;
-  return mkIcon(ACT_COLORS[lv], G.bird, Math.round(size), { star: rare, mark: mine.visited[h.id] ? '✓' : '' });
+  return mkIcon(ACT_COLORS[lv], G.bird, Math.round(size), { star: rare, mark: mine.visited[h.id] ? '✓' : '', fav: !!mine.favs[h.id] });
 };
 
 // ================= Map =================
@@ -381,10 +392,11 @@ for (const [k] of LAYERS) layerOn[k] ? map.addLayer(L_[k]) : map.removeLayer(L_[
 function renderLayers() {
   $('layers').innerHTML = `<h3>Tipo de mapa</h3><div class="seg">${Object.keys(bases).map(n => `<button type="button" data-base="${n}" class="${n === baseName ? 'on' : ''}">${n === 'Relieve (bici)' ? 'Relieve' : n}</button>`).join('')}</div>
     <p class="hint" style="margin:-4px 0 12px">Relieve muestra cuestas, caminos y pistas: útil para la bici.</p>
-    <h3>Mostrar en el mapa</h3>` + LAYERS.map(([k, c, g, sq, label]) => `<label class="lrow">${lc(c, g, sq)}<span class="t">${label}</span><input type="checkbox" data-layer="${k}"${layerOn[k] ? ' checked' : ''}></label>`).join('');
+    <h3>Mostrar en el mapa</h3><label class="lrow"><span class="lc" style="background:var(--gold);display:grid;place-items:center;color:#fff;font-weight:900;border-radius:50%">★</span><span class="t">Solo mis favoritos</span><input type="checkbox" data-favonly${favOnly ? ' checked' : ''}></label>` + LAYERS.map(([k, c, g, sq, label]) => `<label class="lrow">${lc(c, g, sq)}<span class="t">${label}</span><input type="checkbox" data-layer="${k}"${layerOn[k] ? ' checked' : ''}></label>`).join('');
 }
 $('layers').addEventListener('click', ev => { const b = ev.target.closest('[data-base]'); if (b) setBase(b.dataset.base); });
 $('layers').addEventListener('change', ev => {
+  if (ev.target.dataset.favonly !== undefined) { favOnly = ev.target.checked ? 1 : 0; LS.set('favOnly', favOnly); drawHotspots(); drawRest(); status(favOnly ? 'Mostrando solo tus favoritos' : 'Mostrando todo', 2500); return; }
   const k = ev.target.dataset.layer; if (!k) return;
   layerOn[k] = ev.target.checked ? 1 : 0; LS.set('layersOn', layerOn);
   layerOn[k] ? map.addLayer(L_[k]) : map.removeLayer(L_[k]);
@@ -621,10 +633,13 @@ async function search(c, r) {
 }
 
 // ================= Map rendering =================
+// "Solo favoritos" (layers panel): only the saved places are drawn, wherever they are
+let favOnly = LS.get('favOnly', 0);
+const pick = (arr, ...kinds) => favOnly ? Object.values(mine.favs).filter(f => kinds.includes(f.kind)).map(f => ents[f.id] || reg({ ...f })) : arr;
 function drawHotspots() {
   L_.hot.clearLayers();
   const rl = rareLocs();
-  L_.hot.addLayers(data.hotspots.map(h => {
+  L_.hot.addLayers(pick(data.hotspots, 'hot').map(h => {
     reg(h);
     const m = L.marker([h.lat, h.lng], { icon: hotIcon(h, rl.has(h.id)), level: level(h) });
     m.on('click', () => openEnt(h.id));
@@ -633,20 +648,21 @@ function drawHotspots() {
 }
 function drawRest() {
   for (const k of ['rare', 'vans', 'camps', 'dumps', 'hides', 'mine']) L_[k].clearLayers();
-  for (const o of data.notable) {
+  for (const o of favOnly ? [] : data.notable) {
     reg(o);
     L.marker([o.lat, o.lng], { icon: mkIcon('var(--gold)', G.star, 28), zIndexOffset: 500 }).on('click', () => openEnt(o.id)).addTo(L_.rare);
   }
-  for (const v of data.vans) {
+  for (const v of pick(data.vans, 'van')) {
     reg(v);
-    L.marker([v.lat, v.lng], { icon: mkIcon(mine.favs[v.id] ? 'var(--gold)' : '#2b6cb0', G.van(mine.favs[v.id] ? '#d4a017' : '#2b6cb0'), 34, { sq: true, mark: mine.visited[v.id] ? '✓' : '' }) }).on('click', () => openEnt(v.id)).addTo(L_.vans);
+    L.marker([v.lat, v.lng], { icon: mkIcon('#2b6cb0', G.van('#2b6cb0'), 34, { sq: true, mark: mine.visited[v.id] ? '✓' : '', fav: !!mine.favs[v.id] }) }).on('click', () => openEnt(v.id)).addTo(L_.vans);
   }
-  for (const p of data.camps || []) { reg(p); L.marker([p.lat, p.lng], { icon: mkIcon(mine.favs[p.id] ? 'var(--gold)' : '#0f766e', G.tent, 32, { sq: true, mark: mine.visited[p.id] ? '✓' : '' }) }).on('click', () => openEnt(p.id)).addTo(L_.camps); }
-  for (const d of data.dumps) { reg(d); L.marker([d.lat, d.lng], { icon: mkIcon('#5a67d8', G.drop, 26) }).on('click', () => openEnt(d.id)).addTo(L_.dumps); }
-  for (const h of data.hides) { reg(h); L.marker([h.lat, h.lng], { icon: mkIcon('#8a5a2b', G.bino, 28) }).on('click', () => openEnt(h.id)).addTo(L_.hides); }
+  for (const p of pick(data.camps || [], 'camp')) { reg(p); L.marker([p.lat, p.lng], { icon: mkIcon('#0f766e', G.tent, 32, { sq: true, mark: mine.visited[p.id] ? '✓' : '', fav: !!mine.favs[p.id] }) }).on('click', () => openEnt(p.id)).addTo(L_.camps); }
+  for (const d of pick(data.dumps, 'dump')) { reg(d); L.marker([d.lat, d.lng], { icon: mkIcon('#5a67d8', G.drop, 26, { fav: !!mine.favs[d.id] }) }).on('click', () => openEnt(d.id)).addTo(L_.dumps); }
+  for (const h of pick(data.hides, 'hide')) { reg(h); L.marker([h.lat, h.lng], { icon: mkIcon('#8a5a2b', G.bino, 28, { fav: !!mine.favs[h.id] }) }).on('click', () => openEnt(h.id)).addTo(L_.hides); }
   for (const c of mine.custom) {
+    if (favOnly && !mine.favs[c.id]) continue;
     reg(c);
-    L.marker([c.lat, c.lng], { icon: mkIcon('#1f7a4d', c.type === 'van' ? G.van('#1f7a4d') : G.flag, 32, { sq: c.type === 'van' }) }).on('click', () => openEnt(c.id)).addTo(L_.mine);
+    L.marker([c.lat, c.lng], { icon: mkIcon('#1f7a4d', c.type === 'van' ? G.van('#1f7a4d') : G.flag, 32, { sq: c.type === 'van', fav: !!mine.favs[c.id] }) }).on('click', () => openEnt(c.id)).addTo(L_.mine);
   }
 }
 function refreshUI() { drawHotspots(); drawRest(); renderNear(); renderRare(); renderSpp(); renderMine(); fillDatalist(); }
@@ -690,29 +706,28 @@ function renderRare() {
   const r = ref();
   const items = [...data.notable].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   $('tRare').textContent = items.length || '0';
-  $('lRare').innerHTML = items.map(o => `<div class="row" data-open="${esc(o.id)}">${dotFor(o)}${thumb(o.sci)}<div class="t">${esc(o.name)}${!mine.seen[sciKey(o.sci)] ? '<span class="badge b-new">NUEVA</span>' : ''}${o.reviewed ? '' : '<span class="badge b-unrev">sin revisar</span>'}
+  $('lRare').innerHTML = items.map(o => `<div class="row" data-open="${esc(o.id)}">${dotFor(o)}${thumb(o.sci)}<div class="t">${esc(o.name)}${o.reviewed ? '' : '<span class="badge b-unrev">sin revisar</span>'}
     <small>${esc(o.place)} · ${fmtAgo(o.date)}${o.count ? ' · ' + esc(o.count) + ' ej.' : ''}</small></div><small>${fmtKm(distKm(r, o))}</small></div>`).join('')
     || '<p class="mut">No hay rarezas recientes en esta zona.</p>';
 }
-let onlyMissing = false;
 function renderSpp() {
   const f = $('sppFilter').value.trim().toLowerCase();
-  const list = data.species.filter(s => (!onlyMissing || !mine.seen[sciKey(s.sci)]) && (!f || s.name.toLowerCase().includes(f) || s.sci.toLowerCase().includes(f)));
-  const missing = data.species.filter(s => !mine.seen[sciKey(s.sci)]).length;
-  $('tSpp').textContent = data.species.length ? `${missing} nuevas` : '–';
-  $('lSpp').innerHTML = list.map(s => `<div class="row"><button class="tick${mine.seen[sciKey(s.sci)] ? ' on' : ''}" data-seen="${esc(s.sci)}" aria-label="Marcar como vista">✓</button>${thumb(s.sci)}
+  const list = data.species.filter(s => !f || s.name.toLowerCase().includes(f) || s.sci.toLowerCase().includes(f));
+  $('tSpp').textContent = data.species.length || '–';
+  $('lSpp').innerHTML = list.map(s => `<div class="row">${thumb(s.sci)}
     <div class="t" data-sp="${esc(s.code)}">${esc(s.name)}<small><i>${esc(s.sci)}</i> · ${esc(s.place)} · ${fmtAgo(s.date)}</small></div></div>`).join('')
     || '<p class="mut">Nada que mostrar.</p>';
 }
 function renderMine() {
-  const r = ref(), favs = Object.values(mine.favs), seenN = Object.keys(mine.seen).length;
-  $('tMine').textContent = favs.length + mine.custom.length;
+  const r = ref(), favs = Object.values(mine.favs);
+  $('tMine').textContent = favs.length;
+  const row = f => `<div class="row" data-open="${esc(f.id)}">${dotFor(ents[f.id] || f)}<div class="t">${esc(f.name || 'Sin nombre')}${mine.visited[f.id] ? ' ✓' : ''}<small>${mine.notes[f.id] ? esc(mine.notes[f.id].slice(0, 80)) : ''}</small></div><small>${fmtKm(distKm(r, f))}</small></div>`;
+  const group = (title, list) => list.length ? `<h3>${title} (${list.length})</h3>` + list.sort((a, b) => distKm(r, a) - distKm(r, b)).map(row).join('') : '';
+  const isBird = f => f.kind === 'hot' || f.kind === 'hide' || (f.kind === 'custom' && f.type === 'bird');
+  const isVan = f => f.kind === 'van' || f.kind === 'camp' || (f.kind === 'custom' && f.type === 'van');
   $('lMine').innerHTML = `
-    <h3>Mi lista de especies: ${seenN}</h3>
-    <p class="mut" style="margin:2px 0">Marca especies como vistas en «Especies» o en las fichas, o importa tus datos de eBird (en ebird.org → Mi eBird → «Descargar mis datos»; te llega un CSV).</p>
-    <div class="tools"><label class="pill" style="cursor:pointer">Importar CSV<input type="file" id="importCsv" accept=".csv,text/csv,text/plain" hidden></label><button class="pill" id="saveBackup">Guardar copia</button><label class="pill" style="cursor:pointer">Cargar copia<input type="file" id="loadBackup" accept=".json,application/json" hidden></label></div>
-    <h3>Favoritos (${favs.length})</h3>
-    ${favs.map(f => `<div class="row" data-open="${esc(f.id)}">${dotFor(ents[f.id] || f)}<div class="t">${esc(f.name || 'Sin nombre')}${mine.visited[f.id] ? ' ✓' : ''}<small>${mine.notes[f.id] ? esc(mine.notes[f.id].slice(0, 80)) : ''}</small></div><small>${fmtKm(distKm(r, f))}</small></div>`).join('') || '<p class="mut">Toca ★ en cualquier ficha para guardarla aquí.</p>'}
+    ${(group('Sitios de aves', favs.filter(isBird)) + group('Autocaravana y campings', favs.filter(isVan)) + group('Otros', favs.filter(f => !isBird(f) && !isVan(f))))
+      || '<p class="mut">Aún no hay favoritos. Abre cualquier sitio del mapa y toca la estrella ☆ junto a su nombre para guardarlo aquí.</p>'}
     <h3>Mis sitios (${mine.custom.length})</h3>
     ${mine.custom.map(c => `<div class="row" data-open="${esc(c.id)}">${dotFor(c)}<div class="t">${esc(c.name)}<small>${c.type === 'van' ? 'Pernocta' : c.type === 'bird' ? 'Aves' : 'Otro'}${mine.notes[c.id] ? ' · ' + esc(mine.notes[c.id].slice(0, 60)) : ''}</small></div><small>${fmtKm(distKm(r, c))}</small></div>`).join('') || '<p class="mut">Mantén el dedo pulsado sobre el mapa para añadir un sitio tuyo (un buen sitio para dormir, un rincón con aves…).</p>'}`;
 }
@@ -725,10 +740,19 @@ let cardEnt = null;
 function openCard(title, html, ent = null) {
   cardEnt = ent;
   $('cardTitle').textContent = title; $('cardBody').innerHTML = html; $('cardBody').scrollTop = 0;
+  setFavStar();
   $('card').classList.add('open'); $('sheet').classList.remove('open');
   $('cardBody').querySelectorAll('[data-wx]').forEach(loadWeather);
   $('cardBody').querySelectorAll('[data-photo]').forEach(loadPhoto);
   $('cardBody').querySelectorAll('[data-strip]').forEach(loadStrip);
+}
+// Star next to the title: one tap saves the place in Favoritos
+function setFavStar() {
+  const fv = $('cardFav'), e = cardEnt, can = !!e && ['hot', 'van', 'camp', 'hide', 'dump', 'custom'].includes(e.kind);
+  fv.hidden = !can; if (!can) return;
+  const on = !!mine.favs[e.id];
+  fv.dataset.fav = e.id; fv.textContent = on ? '★' : '☆';
+  fv.setAttribute('aria-label', on ? 'Quitar de favoritos' : 'Guardar en favoritos');
 }
 function closeCard() { $('card').classList.remove('open'); cardEnt = null; }
 const yes = v => v && v !== 'no';
@@ -738,25 +762,32 @@ function vanTags(t = {}) {
   if (t.tourism === 'camp_site') out.push('Camping (admite autocaravanas)');
   if (t.amenity === 'parking') out.push('Parking (' + (t.motorhome === 'designated' ? 'para autocaravanas' : 'autocaravanas permitidas') + ')');
   if (t.amenity === 'sanitary_dump_station') out.push('Punto de vaciado');
-  if (t.fee) out.push(t.fee === 'no' ? 'Gratis' : 'De pago' + (t.charge ? ': ' + t.charge : ''));
+  if (t.charge) out.push('Precio: ' + t.charge);
   if (t.capacity) out.push(t.capacity + ' plazas');
-  if (yes(t.drinking_water) || yes(t.water_point)) out.push('Agua');
-  if (yes(t.sanitary_dump_station)) out.push('Vaciado');
-  if (yes(t.toilets)) out.push('Lavabos');
-  if (yes(t.shower)) out.push('Ducha');
-  if (yes(t.power_supply)) out.push('Electricidad');
   if (t.maxstay) out.push('Estancia máx. ' + t.maxstay);
   if (t.opening_hours) out.push('Horario ' + t.opening_hours);
   if (t.wheelchair) out.push('Silla de ruedas: ' + ({ yes: 'sí', no: 'no', limited: 'limitado' }[t.wheelchair] || t.wheelchair));
   if (t.access && t.access !== 'yes') out.push('Acceso: ' + t.access);
   return out;
 }
+// Services at a glance (park4night style): highlighted = available, crossed out = not available; unknown ones are not shown
+function services(t = {}) {
+  const st = v => v === undefined ? null : v !== 'no';
+  const list = [
+    ['💧', 'Agua', st(t.drinking_water ?? t.water_point)],
+    ['♻️', 'Vaciado', t.amenity === 'sanitary_dump_station' ? true : st(t.sanitary_dump_station)],
+    ['⚡', 'Luz', st(t.power_supply)],
+    ['🚻', 'Lavabos', st(t.toilets)],
+    ['🚿', 'Ducha', st(t.shower)],
+    ['💶', t.fee === 'no' ? 'Gratis' : 'De pago', t.fee === undefined ? null : true]
+  ].filter(x => x[2] !== null);
+  return list.length ? `<div class="svc">${list.map(([i, l, ok]) => `<span class="${ok ? 'ok' : 'no'}"><b>${i}</b>${esc(l)}</span>`).join('')}</div>` : '';
+}
 const tagsHtml = a => a.length ? `<div class="tags">${a.map(s => `<span>${esc(s)}</span>`).join('')}</div>` : '';
 const fromMe = p => me ? `a ${fmtKm(distKm(me, p))} de ti` : '';
 const near = (p, arr, n) => arr.map(x => ({ x, d: distKm(p, x) })).filter(o => o.x !== p).sort((a, b) => a.d - b.d).slice(0, n);
 function personal(e) {
   return `<div class="btns">
-    <button class="btn${mine.favs[e.id] ? ' on' : ''}" data-fav="${esc(e.id)}">${mine.favs[e.id] ? '★ En favoritos' : '☆ Favorito'}</button>
     <button class="btn${mine.visited[e.id] ? ' on' : ''}" data-visit="${esc(e.id)}">${mine.visited[e.id] ? '✓ Visitado' : 'Marcar visitado'}</button>
     <button class="btn" data-share="${esc(e.id)}">Compartir</button></div>
     <label class="l" for="note">Mis notas</label><textarea id="note" data-note="${esc(e.id)}" placeholder="Acceso, aparcamiento, mejor hora…">${esc(mine.notes[e.id] || '')}</textarea>`;
@@ -771,7 +802,7 @@ function openEnt(id) {
   if (e.kind === 'obs') return cardObs(e);
   if (e.kind === 'custom') return cardCustom(e);
   const title = e.kind === 'hide' ? 'Observatorio de aves' : 'Punto de vaciado';
-  openCard(e.name || title, `${strip(e)}<p class="mut">${title} · ${fromMe(e)}</p>${tagsHtml(vanTags(e.tags))}
+  openCard(e.name || title, `${strip(e)}<p class="mut">${title} · ${fromMe(e)}</p>${services(e.tags)}${tagsHtml(vanTags(e.tags))}
     <div class="btns"><button class="btn pri" data-route="${esc(e.id)}">${svg(G.bike, 'ic')} Ruta en bici</button><a class="btn" href="${carLink(e, e.name)}">Cómo llegar</a></div>${personal(e)}`, e);
 }
 function cardHot(h) {
@@ -785,23 +816,22 @@ function cardHot(h) {
     <p>Autocaravana más cerca: ${van ? `<a href="#" data-open="${esc(van.x.id)}">${esc(van.x.name || 'Sin nombre')}</a> · ${fmtKm(van.d)}` : 'ninguna en la zona buscada'}</p>
     <p>Observatorios a menos de 1,5 km: ${hides.length ? hides.map(x => esc(x.name || 'Observatorio') + (x.tags.wheelchair ? ` (silla de ruedas: ${esc(x.tags.wheelchair)})` : '')).join(', ') : 'ninguno'}</p>
     <h3>Qué se ha visto (últimos ${cfg.back} días)</h3><div id="recentBox" class="mut">Cargando…</div>
-    <h3>Todas las especies registradas aquí</h3><div class="btns"><button class="btn" data-targets="${esc(h.id)}">Ver las que me faltan</button></div><div id="targetBox"></div>
+    <h3>Todas las especies registradas aquí</h3><div class="btns"><button class="btn" data-targets="${esc(h.id)}">Ver la lista completa</button></div><div id="targetBox"></div>
     ${personal(h)}`, h);
   fetchRecent(h.id).then(obs => {
     if (cardEnt !== h) return;
     $('actN').textContent = obs.length; drawHotspotsSoon();
     const rs = new Set(rares.map(o => o.code));
-    const newN = obs.filter(o => !mine.seen[sciKey(o.sciName)]).length;
     $('recentBox').className = '';
-    $('recentBox').innerHTML = obs.length ? `<p class="mut">${obs.length} especies · ${newN} nuevas para ti</p>` + obs.map(o => `<div class="row"><button class="tick${mine.seen[sciKey(o.sciName)] ? ' on' : ''}" data-seen="${esc(o.sciName)}" aria-label="Marcar como vista">✓</button>${thumb(o.sciName)}
-      <div class="t" data-sp="${esc(o.speciesCode)}">${esc(o.comName)}${rs.has(o.speciesCode) ? '<span class="badge b-rare">RAREZA</span>' : ''}${!mine.seen[sciKey(o.sciName)] ? '<span class="badge b-new">NUEVA</span>' : ''}
+    $('recentBox').innerHTML = obs.length ? `<p class="mut">${obs.length} especies</p>` + obs.map(o => `<div class="row">${thumb(o.sciName)}
+      <div class="t" data-sp="${esc(o.speciesCode)}">${esc(o.comName)}${rs.has(o.speciesCode) ? '<span class="badge b-rare">RAREZA</span>' : ''}
       <small>${o.howMany ? esc(o.howMany) + ' ej. · ' : ''}${fmtAgo(o.obsDt)}</small></div></div>`).join('') : '<p class="mut">Nadie ha apuntado nada estos días.</p>';
   }).catch(err => { if (cardEnt === h) $('recentBox').textContent = err.message; });
 }
 let hsTimer; const drawHotspotsSoon = () => { clearTimeout(hsTimer); hsTimer = setTimeout(drawHotspots, 800); };
 function cardVan(v) {
   const hs = near(v, data.hotspots, 5);
-  openCard(v.name || 'Sitio para autocaravana', `${strip(v)}<p class="mut">${fromMe(v)}</p>${tagsHtml(vanTags(v.tags))}
+  openCard(v.name || 'Sitio para autocaravana', `${strip(v)}<p class="mut">${fromMe(v)}</p>${services(v.tags)}${tagsHtml(vanTags(v.tags))}
     ${v.tags.website ? `<p><a href="${esc(v.tags.website)}">Web del sitio</a></p>` : ''}
     <div class="btns"><a class="btn pri" href="${carLink(v, v.name)}">Cómo llegar</a></div>
     ${wxBox(v)}
@@ -809,13 +839,11 @@ function cardVan(v) {
     ${bikeBox(v)}${personal(v)}`, v);
 }
 function cardObs(o) {
-  const seen = mine.seen[sciKey(o.sci)];
   openCard(o.name, `<div class="photo" data-phs data-photo="${esc(o.sci)}"></div>
     <p><i>${esc(o.sci)}</i>${o.rare ? ' <span class="badge b-rare">RAREZA</span>' : ''}${o.reviewed === false ? ' <span class="badge b-unrev">sin revisar</span>' : ''}</p>
     <div class="facts"><div><b>${esc(o.count || '–')}</b><span>ejemplares</span></div><div><b>${fmtAgo(o.date)}</b><span>${esc((o.date || '').slice(0, 16))}</span></div><div><b>${me ? fmtKm(distKm(me, o)) : '–'}</b><span>de ti</span></div></div>
     ${strip(o)}<p>${esc(o.place)}${ents[o.locId] ? ` · <a href="#" data-open="${esc(o.locId)}">ver sitio</a>` : ''}</p>
-    <div class="btns"><button class="btn pri" data-route="${esc(o.id)}">${svg(G.bike, 'ic')} Ruta en bici</button><a class="btn" href="${carLink(o, o.place)}">Cómo llegar</a>
-    <button class="btn${seen ? ' on' : ''}" data-seen="${esc(o.sci)}" data-refresh="1">${seen ? '✓ En mi lista' : 'La he visto'}</button></div>
+    <div class="btns"><button class="btn pri" data-route="${esc(o.id)}">${svg(G.bike, 'ic')} Ruta en bici</button><a class="btn" href="${carLink(o, o.place)}">Cómo llegar</a></div>
     <div class="btns"><button class="btn" data-sp="${esc(o.code)}">Dónde más se ha visto</button></div>`, o);
 }
 function cardCustom(c) {
@@ -842,8 +870,8 @@ async function loadWeather(el) {
     }
     const { current: c, daily: d } = wxCache[k].j, hm = s => s.slice(11, 16), day = ['Hoy', 'Mañana', 'Pasado'];
     el.innerHTML = `<b>Ahora ${Math.round(c.temperature_2m)}° · viento ${Math.round(c.wind_speed_10m)} km/h ${compass(c.wind_direction_10m)}</b>
-      <div class="d">${d.time.map((_, i) => `<span>${day[i]}: ${Math.round(d.temperature_2m_min[i])}–${Math.round(d.temperature_2m_max[i])}° · lluvia ${d.precipitation_probability_max[i] ?? '–'}% · viento ${Math.round(d.wind_speed_10m_max[i])}</span>`).join('')}</div>
-      <span class="mut">Amanece ${hm(d.sunrise[0])} · anochece ${hm(d.sunset[0])}</span>`;
+      <div class="d">${d.time.map((_, i) => `<span>${day[i]}: ${Math.round(d.temperature_2m_min[i])}–${Math.round(d.temperature_2m_max[i])}° · lluvia ${d.precipitation_probability_max[i] ?? '–'}% · viento ${Math.round(d.wind_speed_10m_max[i])} · sol ${hm(d.sunrise[i])}–${hm(d.sunset[i])}</span>`).join('')}</div>
+      <span class="mut">Lo mejor para ver aves: la primera hora después de amanecer (${hm(d.sunrise[0])}) y la última antes de anochecer (${hm(d.sunset[0])}).</span>`;
   } catch { el.textContent = 'No se pudo cargar el tiempo.'; }
 }
 // Aerial view: 3x3 satellite tiles centred on the place (same imagery as the Satélite layer)
@@ -1078,9 +1106,9 @@ document.addEventListener('click', async ev => {
     try {
       const codes = await ebirdGet(`/product/spplist/${encodeURIComponent(d.targets)}`), tax = [];
       for (let i = 0; i < codes.length; i += 100) tax.push(...await ebirdGet(`/ref/taxonomy/ebird?species=${codes.slice(i, i + 100).join(',')}&fmt=json&locale=${cfg.locale}`));
-      const sp = tax.filter(x => x.category === 'species'), miss = sp.filter(x => !mine.seen[sciKey(x.sciName)]);
-      box.innerHTML = `<p class="mut">${sp.length} especies registradas aquí en total · te faltan ${miss.length}</p>` +
-        miss.map(x => `<div class="row"><button class="tick" data-seen="${esc(x.sciName)}" aria-label="Marcar como vista">✓</button>${thumb(x.sciName)}<div class="t" data-sp="${esc(x.speciesCode)}">${esc(x.comName)}<small><i>${esc(x.sciName)}</i></small></div></div>`).join('');
+      const sp = tax.filter(x => x.category === 'species');
+      box.innerHTML = `<p class="mut">${sp.length} especies registradas aquí desde siempre</p>` +
+        sp.map(x => `<div class="row">${thumb(x.sciName)}<div class="t" data-sp="${esc(x.speciesCode)}">${esc(x.comName)}<small><i>${esc(x.sciName)}</i></small></div></div>`).join('');
     } catch (err) { box.textContent = err.message; }
     return;
   }
@@ -1093,7 +1121,8 @@ document.addEventListener('click', async ev => {
   if (d.fav) {
     const e = ents[d.fav]; if (!e) return;
     mine.favs[e.id] ? delete mine.favs[e.id] : (mine.favs[e.id] = { ...e });
-    saveMine(); openEnt(e.id); drawRest(); renderMine(); return;
+    saveMine(); setFavStar(); drawHotspots(); drawRest(); renderMine();
+    status(mine.favs[e.id] ? 'Guardado en Favoritos' : 'Quitado de Favoritos', 2500); return;
   }
   if (d.visit) { mine.visited[d.visit] ? delete mine.visited[d.visit] : (mine.visited[d.visit] = Date.now()); saveMine(); openEnt(d.visit); drawHotspots(); drawRest(); return; }
   if (d.bike) return bikeRadius(ents[d.bike], +d.km);
@@ -1119,12 +1148,9 @@ document.addEventListener('change', async ev => {
     } catch { status('Ese archivo no es una copia de FedeMap'); }
     return;
   }
-  if (ev.target.id !== 'importCsv') return;
-  const f = ev.target.files[0]; if (!f) return;
-  const n = importLifeList(await f.text());
-  status(`${n} especies añadidas a tu lista`, 4000); renderSpp(); renderRare(); renderMine();
 });
-$('lMine').addEventListener('click', async ev => {
+document.addEventListener('click', async ev => {
+  if (ev.target.id === 'loadBackupBtn') $('loadBackup').click();
   if (ev.target.id === 'saveBackup') {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(mine)], { type: 'application/json' }));
@@ -1162,20 +1188,28 @@ function openHelp() {
     ${row(lc('#5a67d8', G.drop), 'Punto de vaciado y agua.')}
     <p>Toca cualquier icono para ver fotos del sitio, el tiempo, qué se ha visto y la <b>ruta en bici</b>. Toca una foto para verla en grande y desliza para ver las demás.</p>
     <p>Para identificar un pájaro por foto y apuntar lo que ves, usa <b>Birda</b>; para reconocerlo por el canto, <b>Merlin</b>.</p>
-    <p>Abajo: <b>Cerca</b> (sitios por distancia, actividad u hoy), <b>Rarezas</b>, <b>Especies</b> de la zona y <b>Míos</b> (favoritos, notas y tu lista).</p>
-    <p>Arriba: busca una especie para ver dónde se ha visto; el botón de capas (el de las hojas apiladas) muestra u oculta cada tipo de icono y cambia a satélite o relieve.</p>
+    <p>Abajo: <b>Cerca</b> (sitios por distancia, actividad u hoy), <b>Rarezas</b>, <b>Especies</b> de la zona y <b>Favoritos</b>. Para guardar un sitio en Favoritos, toca la estrella ☆ junto a su nombre.</p>
+    <p>Arriba: escribe un pájaro para ver dónde se ha visto, o un pueblo o lugar para ir allí; el botón de capas (el de las hojas apiladas) muestra u oculta cada tipo de icono y cambia a satélite o relieve.</p>
     <p>«Buscar aquí» busca dentro del círculo azul, que aparece al mover el mapa. Su tamaño depende del zoom: acerca el mapa para una zona pequeña o aléjalo para una grande (máx. 50 km). Las últimas búsquedas se quedan en el mapa a la vez, cada una marcada con un círculo verde discontinuo (la más reciente, más marcada). Cuántas se guardan se elige en Ajustes.</p>
     <p>El botón <b>＋</b> guarda un sitio tuyo (por ejemplo, un buen sitio para dormir).</p></div>`);
 }
 $('helpBtn').addEventListener('click', () => { $('settings').classList.remove('open'); openHelp(); });
 $('sppFilter').addEventListener('input', renderSpp);
-$('onlyMissing').addEventListener('click', e => { onlyMissing = !onlyMissing; e.target.classList.toggle('on', onlyMissing); renderSpp(); });
 $('chip').addEventListener('click', () => { L_.sp.clearLayers(); L_.bike.clearLayers(); $('chip').classList.remove('on'); });
-$('q').addEventListener('change', () => {
-  const v = $('q').value.trim().toLowerCase(); if (!v) return;
-  const s = data.species.find(x => x.name.toLowerCase() === v) || data.species.find(x => x.name.toLowerCase().includes(v) || x.sci.toLowerCase().includes(v));
+$('q').addEventListener('change', async () => {
+  const raw = $('q').value.trim(), v = raw.toLowerCase(); if (!v) return;
   $('q').value = ''; $('q').blur();
-  s ? showSpecies(s.code) : status('No encuentro esa especie entre las vistas en la zona estos días', 5000);
+  const s = data.species.find(x => x.name.toLowerCase() === v) || data.species.find(x => x.name.toLowerCase().includes(v) || x.sci.toLowerCase().includes(v));
+  if (s) return showSpecies(s.code);
+  // Not a bird seen nearby: look it up as a place (town, park, beach…) in OpenStreetMap and search there
+  status('Buscando «' + raw + '»…', 0);
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=es&countrycodes=es,ad,fr,pt&q=${encodeURIComponent(raw)}`);
+    const p = (await r.json())[0];
+    if (!p) return status('No encuentro ese pájaro ni ese lugar', 5000);
+    centerOn([+p.lat, +p.lon], 12);
+    search({ lat: +p.lat, lng: +p.lon });
+  } catch { status('Sin conexión para buscar lugares', 5000); }
 });
 $('btnLocate').addEventListener('click', () => locate(false));
 $('here').addEventListener('click', () => { const c = viewCenter(); search({ lat: c.lat, lng: c.lng }); });
