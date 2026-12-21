@@ -27,6 +27,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 #q::placeholder{color:#ffffffb3}
 #here{position:fixed;z-index:999;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 70px);border:0;border-radius:20px;padding:9px 16px;background:var(--acc);color:#fff;font-weight:600;box-shadow:0 2px 8px #0005;display:none;cursor:pointer}
 #here.on{display:block}
+#here.in{background:var(--bg);color:var(--acc);border:2px solid var(--acc);font-weight:700}
 #chip{position:fixed;z-index:999;left:10px;top:calc(env(safe-area-inset-top) + 110px);background:var(--sp);color:#fff;border-radius:18px;padding:7px 12px;font-weight:600;display:none;gap:8px;align-items:center;box-shadow:0 2px 8px #0005;cursor:pointer}
 #chip.on{display:flex}
 #addBtn{position:fixed;z-index:999;right:12px;bottom:calc(env(safe-area-inset-bottom) + 72px);width:54px;height:54px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:1.7rem;box-shadow:0 2px 10px #0006;cursor:pointer}
@@ -335,7 +336,7 @@ const LAYERS = [
   ['vans', '#2b6cb0', G.van('#2b6cb0'), 1, 'Autocaravana'], ['camps', '#0f766e', G.tent, 1, 'Campings'],
   ['hides', '#8a5a2b', G.bino, 0, 'Observatorios'], ['dumps', '#5a67d8', G.drop, 0, 'Puntos de vaciado'],
   ['mine', '#1f7a4d', G.flag, 0, 'Mis sitios'],
-  ['areas', '#1f7a4d', '<circle cx="12" cy="12" r="7.5" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="4 3"/>', 0, 'Zonas ya buscadas']
+  ['areas', '#1f7a4d', '<circle cx="12" cy="12" r="7.5" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="4 3"/>', 0, 'Zona buscada']
 ];
 const layerOn = Object.assign({ hot: 1, rare: 1, vans: 1, camps: 1, hides: 1, dumps: 0, mine: 1, areas: 1 }, LS.get('layersOn', {}));
 for (const [k] of LAYERS) layerOn[k] ? map.addLayer(L_[k]) : map.removeLayer(L_[k]);
@@ -362,14 +363,16 @@ map.on('click movestart', closeLayers);
 const areas = LS.get('areas', []);
 function drawAreas() {
   L_.areas.clearLayers();
-  areas.forEach((a, i) => {
-    const last = i === areas.length - 1;
-    L.circle([a.lat, a.lng], { radius: a.r * 1000, color: '#1f7a4d', weight: last ? 3 : 1.5, opacity: last ? .85 : .45, dashArray: '10 8', fill: last, fillOpacity: .04, interactive: false }).addTo(L_.areas);
-  });
+  // Only the zone whose results are on screen is drawn, so the circle always matches what is shown
+  const a = areas[areas.length - 1];
+  if (a) L.circle([a.lat, a.lng], { radius: a.r * 1000, color: '#1f7a4d', weight: 3, opacity: .85, dashArray: '10 8', fill: true, fillOpacity: .04, interactive: false }).addTo(L_.areas);
 }
 function checkHere() {
-  const c = map.getCenter(), inside = areas.some(a => distKm(a, c) < a.r * 0.6);
-  $('here').classList.toggle('on', !!data.center && !inside);
+  // The button is always available; it only changes look and text depending on where the map is
+  const a = areas[areas.length - 1], inside = !!a && distKm(a, map.getCenter()) < a.r * 0.6;
+  $('here').classList.toggle('on', !!(data.center || a));
+  $('here').classList.toggle('in', inside);
+  $('here').textContent = inside ? 'Volver a buscar aquí' : 'Buscar en esta zona';
 }
 
 // Theme: automatic, light or dark (the map is darkened too, except satellite)
@@ -503,7 +506,7 @@ async function loadActivity(c) {
 
 async function search(c) {
   LS.set('lastCenter', c);
-  areas.push({ lat: c.lat, lng: c.lng, r: cfg.radius }); while (areas.length > 6) areas.shift();
+  areas.push({ lat: c.lat, lng: c.lng, r: cfg.radius }); while (areas.length > 1) areas.shift();
   LS.set('areas', areas); drawAreas(); checkHere();
   if (!cfg.key) { status('Falta la clave de eBird (ajustes)', 6000); }
   status('Cargando aves, rarezas y áreas de autocaravana…', 0);
@@ -1027,7 +1030,7 @@ function openHelp() {
     <p>Para identificar un pájaro por foto y apuntar lo que ves, usa <b>Birda</b>; para reconocerlo por el canto, <b>Merlin</b>.</p>
     <p>Abajo: <b>Cerca</b> (sitios por distancia, actividad u hoy), <b>Rarezas</b>, <b>Especies</b> de la zona y <b>Míos</b> (favoritos, notas y tu lista).</p>
     <p>Arriba: busca una especie para ver dónde se ha visto; el botón de capas (el de las hojas apiladas) muestra u oculta cada tipo de icono y cambia a satélite o relieve.</p>
-    <p>La línea verde discontinua marca la zona ya buscada. Si mueves el mapa fuera de ella, aparece el botón «Buscar en esta zona».</p>
+    <p>La línea verde discontinua marca la zona cuyos resultados ves ahora. El botón de arriba busca siempre alrededor del centro del mapa: dentro de la zona dice «Volver a buscar aquí» y, si te alejas, se pone verde y dice «Buscar en esta zona».</p>
     <p>El botón <b>＋</b> guarda un sitio tuyo (por ejemplo, un buen sitio para dormir).</p></div>`);
 }
 $('helpBtn').addEventListener('click', () => { $('settings').classList.remove('open'); openHelp(); });
@@ -1084,7 +1087,7 @@ const applyBig = () => document.documentElement.classList.toggle('big', !!cfg.bi
   const m = location.hash.match(/k=([^&]+)/);
   if (m) { cfg.key = decodeURIComponent(m[1]); LS.set('cfg', cfg); history.replaceState(null, '', location.pathname); }
 }
-applyBig(); applyTheme(); drawAreas();
+applyBig(); applyTheme(); drawAreas(); checkHere();
 navigator.storage?.persist?.().catch(() => {});   // ask the browser not to wipe favourites and notes
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 for (const c of mine.custom) reg(c);
