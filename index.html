@@ -210,6 +210,9 @@ label.l{display:block;font-weight:600;margin:10px 0 4px}
     <label for="locale">Idioma de los nombres de pájaros</label>
     <select id="locale"><option value="es">Castellano</option><option value="ca">Català</option><option value="en">English</option></select>
     <p class="hint">Cómo aparecen escritos los nombres de las especies.</p>
+    <label for="mapsApp">App para «Cómo llegar»</label>
+    <select id="mapsApp"><option value="auto">Google Maps (si no está, Apple Maps)</option><option value="google">Siempre Google Maps</option><option value="apple">Siempre Apple Maps</option></select>
+    <p class="hint">Qué app se abre para llevarte en coche hasta un sitio.</p>
     <div class="act"><button type="button" id="helpBtn">Cómo se usa</button></div>
     <details id="adv"><summary>Avanzado</summary>
       <label for="key">Clave de eBird</label>
@@ -229,7 +232,7 @@ const LS = {
   get(k, d) { try { const v = localStorage.getItem('birdmap.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('birdmap.' + k, JSON.stringify(v)); } catch {} }
 };
-const cfg = Object.assign({ key: '', radius: 25, back: 14, locale: 'es', big: false, theme: 'auto', keep: 3, auto: true }, LS.get('cfg', {}));
+const cfg = Object.assign({ key: '', radius: 25, back: 14, locale: 'es', big: false, theme: 'auto', keep: 3, auto: true, maps: 'auto' }, LS.get('cfg', {}));
 // Personal data: seen species (by lowercase scientific name), favourites, visited, notes, custom spots
 const mine = Object.assign({ seen: {}, favs: {}, visited: {}, notes: {}, custom: [] }, LS.get('mine', {}));
 const saveMine = () => LS.set('mine', mine);
@@ -260,6 +263,32 @@ function status(msg, ms = 3000) {
 }
 const bikeLink = p => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=bicycling`;
 const carLink = (p, n) => `https://maps.apple.com/?daddr=${p.lat},${p.lng}&q=${encodeURIComponent(n || 'Destino')}`;
+// "Cómo llegar": Google Maps first; Apple Maps (the link's own address) when Google Maps is not installed.
+// A web page cannot ask iOS which apps exist, so it tries Google Maps and, if the app does not open, falls back.
+document.addEventListener('click', ev => {
+  const a = ev.target.closest('a[href^="https://maps.apple.com/?daddr="]'); if (!a) return;
+  const app = cfg.maps || 'auto', d = new URL(a.href).searchParams.get('daddr');
+  if (app === 'apple' || (app === 'auto' && LS.get('noGmaps', 0))) return;
+  ev.preventDefault();
+  if (app === 'google') { location.href = `https://www.google.com/maps/dir/?api=1&destination=${d}`; return; }
+  // "opened" = the page went to the background, so Google Maps took over
+  let opened = false;
+  const gone = () => { opened = true; };
+  addEventListener('pagehide', gone, { once: true });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) gone(); }, { once: true });
+  const fallback = () => {
+    if (opened) return;
+    LS.set('noGmaps', 1); // Google Maps is not installed: next time go straight to Apple Maps
+    location.href = a.href;
+  };
+  location.href = `comgooglemaps://?daddr=${d}&directionsmode=driving`;
+  setTimeout(() => {
+    if (opened) return;
+    // An iOS dialog may be on screen ("Open in Google Maps?" or "cannot open"): decide once it is closed
+    if (document.hasFocus()) fallback();
+    else addEventListener('focus', () => setTimeout(fallback, 800), { once: true });
+  }, 2500);
+});
 const ebirdGet = async path => {
   const r = await fetch(EBIRD + path, { headers: { 'X-eBirdApiToken': cfg.key } });
   if (!r.ok) throw new Error('eBird ' + r.status + (r.status === 403 ? ' (clave no válida)' : ''));
@@ -1122,6 +1151,7 @@ map.on('click', () => { $('sheet').classList.remove('open'); });
 function openSettings() {
   $('key').value = cfg.key; $('radius').value = cfg.radius; $('back').value = cfg.back; $('locale').value = cfg.locale; $('bigText').checked = cfg.big;
   $('radiusMode').value = cfg.auto ? 'auto' : 'km'; $('radius').style.display = cfg.auto ? 'none' : '';
+  $('mapsApp').value = cfg.maps || 'auto';
   $('theme').value = cfg.theme || 'auto'; $('adv').open = !cfg.key; $('keep').value = cfg.keep;
   $('settings').classList.add('open');
 }
@@ -1133,6 +1163,7 @@ $('setForm').addEventListener('submit', e => {
   const oldLocale = cfg.locale, oldBack = cfg.back;
   cfg.key = $('key').value.trim();
   cfg.radius = Math.min(50, Math.max(1, +$('radius').value || 25)); cfg.auto = $('radiusMode').value === 'auto';
+  cfg.maps = $('mapsApp').value; LS.set('noGmaps', 0); // re-check Google Maps after any settings change
   cfg.back = Math.min(30, Math.max(1, +$('back').value || 14));
   cfg.locale = $('locale').value; cfg.big = $('bigText').checked; cfg.theme = $('theme').value;
   cfg.keep = Math.min(10, Math.max(1, Math.round(+$('keep').value) || 3));
