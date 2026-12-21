@@ -28,15 +28,15 @@ html{background:#1f3d2b}
 .rb.on{background:#fff;color:#1f3d2b}
 #q{flex:1;border:0;border-radius:22px;min-height:44px;padding:0 16px;background:#ffffff1f;color:#fff;font-size:16px}
 #q::placeholder{color:#ffffffb3}
-#here{position:fixed;z-index:999;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 70px);border:0;border-radius:20px;padding:9px 16px;background:var(--acc);color:#fff;font-weight:600;box-shadow:0 2px 8px #0005;display:none;cursor:pointer}
+#here{position:fixed;z-index:999;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 79px);border:0;border-radius:22px;padding:11px 22px;font-size:1.05rem;background:var(--acc);color:#fff;font-weight:600;box-shadow:0 2px 8px #0005;display:none;cursor:pointer}
 #here.on{display:block}
-.pvLbl{background:#e07a1f;color:#fff;font-weight:700;font-size:.8rem;border-radius:10px;padding:2px 8px;white-space:nowrap;box-shadow:0 1px 4px #0005;transform:translate(-50%,-50%);display:inline-block}
+.pvLbl{background:#1a73e8;color:#fff;font-weight:700;font-size:.8rem;border-radius:10px;padding:2px 8px;white-space:nowrap;box-shadow:0 1px 4px #0005;transform:translate(-50%,-50%);display:inline-block}
 #chip{position:fixed;z-index:999;left:10px;top:calc(env(safe-area-inset-top) + 110px);background:var(--sp);color:#fff;border-radius:18px;padding:7px 12px;font-weight:600;display:none;gap:8px;align-items:center;box-shadow:0 2px 8px #0005;cursor:pointer}
 #chip.on{display:flex}
 #addBtn{position:fixed;z-index:999;right:12px;bottom:calc(env(safe-area-inset-bottom) + 72px);width:54px;height:54px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:1.7rem;box-shadow:0 2px 10px #0006;cursor:pointer}
 #cross{display:none;position:fixed;z-index:998;left:50%;top:50%;transform:none;width:40px;height:40px;margin:-20px 0 0 -20px;border:3px solid var(--acc);border-radius:50%;pointer-events:none;box-shadow:0 0 0 2px #fff}
 body.placing #cross{display:block}
-#status{pointer-events:none;position:fixed;z-index:1500;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 70px);background:#000d;color:#fff;padding:8px 14px;border-radius:14px;font-size:.85rem;display:none;max-width:90vw;text-align:center}
+#status{pointer-events:none;position:fixed;z-index:1500;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 134px);background:#000d;color:#fff;padding:8px 14px;border-radius:14px;font-size:.85rem;display:none;max-width:90vw;text-align:center}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 .dimmap .leaflet-tile-pane{filter:invert(.9) hue-rotate(180deg) brightness(.95) contrast(.9)}
 .hint{color:var(--mut);font-size:.8rem;margin:4px 0 0;font-weight:400;line-height:1.35}
@@ -200,7 +200,7 @@ label.l{display:block;font-weight:600;margin:10px 0 4px}
     <label for="radiusMode">Distancia de búsqueda</label>
     <select id="radiusMode"><option value="auto">Automática: según el zoom del mapa</option><option value="km">Fija en kilómetros</option></select>
     <input id="radius" type="number" min="1" max="50" value="25" aria-label="Kilómetros" style="margin-top:6px">
-    <p class="hint">Automática: acerca el mapa para buscar en una zona pequeña o aléjalo para una más grande. Fija: busca siempre los mismos kilómetros. En los dos casos, el círculo naranja muestra qué zona se buscará al pulsar «Buscar aquí». Máximo 50 km; más distancia = más puntos, pero tarda un poco más.</p>
+    <p class="hint">Automática: acerca el mapa para buscar en una zona pequeña o aléjalo para una más grande. Fija: busca siempre los mismos kilómetros. En los dos casos, el círculo azul muestra qué zona se buscará al pulsar «Buscar aquí». Máximo 50 km; más distancia = más puntos, pero tarda un poco más.</p>
     <label for="back">Días de avistamientos</label>
     <input id="back" type="number" min="1" max="30" value="14">
     <p class="hint">Cuántos días hacia atrás se tienen en cuenta para «qué se ha visto», las rarezas y los colores de actividad. Máximo 30.</p>
@@ -412,7 +412,7 @@ function centerOn(ll, zoom) {
   map.setView(ll, zoom ?? map.getZoom(), { animate: false });
   map.panBy(map.getSize().divideBy(2).subtract(viewPoint()), { animate: false });
 }
-// Preview of what "Buscar aquí" will search: orange dashed circle with its size in km
+// Preview of what "Buscar aquí" will search: blue dashed circle with its size in km
 const preview = L.layerGroup().addTo(map);
 function updatePreview() {
   const p = viewPoint(), mapTop = $('map').getBoundingClientRect().top;
@@ -420,8 +420,8 @@ function updatePreview() {
   preview.clearLayers();
   const c = viewCenter(), r = searchR(), z = zones[zones.length - 1];
   if (z && distKm(z, c) < z.r * 0.05 && Math.abs(z.r - r) < 1) return; // same as the last search: nothing new to show
-  L.circle(c, { radius: r * 1000, color: '#e07a1f', weight: 2.5, dashArray: '4 6', fill: false, interactive: false }).addTo(preview);
-  L.circleMarker(c, { radius: 4, color: '#fff', weight: 2, fillColor: '#e07a1f', fillOpacity: 1, interactive: false }).addTo(preview);
+  L.circle(c, { radius: r * 1000, color: '#1a73e8', weight: 2.5, dashArray: '4 6', fill: false, interactive: false }).addTo(preview);
+  L.circleMarker(c, { radius: 4, color: '#fff', weight: 2, fillColor: '#1a73e8', fillOpacity: 1, interactive: false }).addTo(preview);
   const top = L.latLng(c.lat + r / 111.32, c.lng);
   L.marker(top, { interactive: false, keyboard: false, icon: L.divIcon({ className: '', iconSize: null, html: `<span class="pvLbl">${r} km</span>` }) }).addTo(preview);
 }
@@ -1089,7 +1089,7 @@ function openHelp() {
     <p>Para identificar un pájaro por foto y apuntar lo que ves, usa <b>Birda</b>; para reconocerlo por el canto, <b>Merlin</b>.</p>
     <p>Abajo: <b>Cerca</b> (sitios por distancia, actividad u hoy), <b>Rarezas</b>, <b>Especies</b> de la zona y <b>Míos</b> (favoritos, notas y tu lista).</p>
     <p>Arriba: busca una especie para ver dónde se ha visto; el botón de capas (el de las hojas apiladas) muestra u oculta cada tipo de icono y cambia a satélite o relieve.</p>
-    <p>«Buscar aquí» busca dentro del círculo naranja, que aparece al mover el mapa. Su tamaño depende del zoom: acerca el mapa para una zona pequeña o aléjalo para una grande (máx. 50 km). Las últimas búsquedas se quedan en el mapa a la vez, cada una marcada con un círculo verde discontinuo (la más reciente, más marcada). Cuántas se guardan se elige en Ajustes.</p>
+    <p>«Buscar aquí» busca dentro del círculo azul, que aparece al mover el mapa. Su tamaño depende del zoom: acerca el mapa para una zona pequeña o aléjalo para una grande (máx. 50 km). Las últimas búsquedas se quedan en el mapa a la vez, cada una marcada con un círculo verde discontinuo (la más reciente, más marcada). Cuántas se guardan se elige en Ajustes.</p>
     <p>El botón <b>＋</b> guarda un sitio tuyo (por ejemplo, un buen sitio para dormir).</p></div>`);
 }
 $('helpBtn').addEventListener('click', () => { $('settings').classList.remove('open'); openHelp(); });
