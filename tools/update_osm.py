@@ -58,15 +58,15 @@ def classify(tags):
     return None
 
 
-def fetch():
-    body = urllib.parse.urlencode({"data": QUERY}).encode()
+def fetch(query=QUERY):
+    body = urllib.parse.urlencode({"data": query}).encode()
     for attempt in range(ROUNDS):
         if attempt:
             time.sleep(WAIT_SECONDS)
         for url in MIRRORS:
             try:
                 req = urllib.request.Request(url, data=body, headers={"User-Agent": "BirdMap personal app (GitHub Action)"})
-                with urllib.request.urlopen(req, timeout=240) as r:
+                with urllib.request.urlopen(req, timeout=400) as r:
                     text = r.read().decode("utf-8")
                 if text.lstrip().startswith("{"):
                     return json.loads(text)["elements"]
