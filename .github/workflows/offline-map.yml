@@ -1,0 +1,44 @@
+# Builds the offline map of Catalonia: one PMTiles file cut from the free daily Protomaps build (OpenStreetMap data, ODbL)
+name: Build offline map
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 2 1,7 *'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cut the map
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/pm && cd /tmp/pm
+          gh release download v1.9.2 -R protomaps/go-pmtiles -p '*Linux_x86_64.tar.gz'
+          tar xzf *.tar.gz
+          for ago in 1 2 3 4; do
+            url="https://build.protomaps.com/$(date -u -d "$ago days ago" +%Y%m%d).pmtiles"
+            curl -sfI "$url" > /dev/null && break
+          done
+          echo "Using $url"
+          # GitHub refuses files over 100 MB: use the most detailed zoom that fits
+          for z in 15 14 13; do
+            ./pmtiles extract "$url" cat.pmtiles --bbox=0.1,40.5,3.4,42.9 --maxzoom=$z
+            size=$(stat -c %s cat.pmtiles); echo "zoom $z: $size bytes"
+            [ "$size" -lt 95000000 ] && break
+            rm cat.pmtiles
+          done
+          mkdir -p "$GITHUB_WORKSPACE/data" && mv cat.pmtiles "$GITHUB_WORKSPACE/data/catalonia.pmtiles"
+          cd "$GITHUB_WORKSPACE"
+          echo "{\"size\":$size,\"zoom\":$z,\"date\":\"$(date -u +%F)\"}" > data/catalonia-map.json
+      - name: Commit
+        run: |
+          git config user.name "birdmap-bot"
+          git config user.email "birdmap-bot@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet && exit 0
+          git commit -m "Update offline map"
+          git pull --rebase && git push
