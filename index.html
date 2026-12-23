@@ -1780,7 +1780,7 @@ async function prepareTrip(raw) {
 // One small Firebase database per family, used over plain HTTPS. cfg.fam = "database-address#family-secret", never in this file.
 // Every change goes to a queue in the phone first, so it also works without coverage; the newest change to a place wins
 const dev = LS.get('dev', '') || Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join(''); LS.set('dev', dev);
-let famOut = LS.get('famOut', {}), famBusy = false, famT, famMsg = '', others = LS.get('others', {});
+let famTold = false, famOut = LS.get('famOut', {}), famBusy = false, famT, famMsg = '', others = LS.get('others', {});
 function famURL() {
   const m = /^(?:https:\/\/)?([a-z0-9-]+(?:\.firebaseio\.com|\.[a-z0-9-]+\.firebasedatabase\.app))\/?#([\w-]{20,})$/i.exec((cfg.fam || '').trim());
   return m && `https://${m[1]}/fam/${m[2]}`;
@@ -1800,6 +1800,7 @@ function famJoin() {
   for (const id in mine.visited) share('seen', id, { v: 1 });
   for (const c of mine.custom) share('custom', c.id, { v: 1, e: packed(c) });
   for (const id in mine.notes) shareNote(id);
+  famMsg = 'Conectando…'; famSoon(300);   // also when there is nothing to send yet
 }
 const shareNote = id => share('notes', id, { x: mine.notes[id] || '', who: cfg.who || 'Familia', e: packed(ents[id] || mine.noted?.[id]) });
 const famSoon = ms => { clearTimeout(famT); famT = setTimeout(famSync, ms); };
@@ -1817,6 +1818,7 @@ async function famSync() {
     famMsg = 'Conectado ✓ Los cambios se ven en todos los móviles con este código.';
   } catch (e) { famMsg = /40[0-4]/.test(e.message) ? 'El código no funciona. Comprueba que esté entero.' : 'Sin conexión: se enviará cuando haya cobertura.'; }
   famBusy = false; $('famState').textContent = famMsg;
+  if (!famTold && famMsg.startsWith('Conectado')) { famTold = true; if (LS.get('famTold', '') !== cfg.fam) { LS.set('famTold', cfg.fam); status('Familia conectada ✓', 4000); } }
 }
 function famApply(j) {
   let changed = false; const ft = mine.ft ||= {};
