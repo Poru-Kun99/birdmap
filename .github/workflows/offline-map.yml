@@ -17,7 +17,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/pm && cd /tmp/pm
-          gh release download v1.9.2 -R protomaps/go-pmtiles -p '*Linux_x86_64.tar.gz'
+          gh release download v1.31.2 -R protomaps/go-pmtiles -p '*Linux_x86_64.tar.gz'
           tar xzf *.tar.gz
           for ago in 1 2 3 4; do
             url="https://build.protomaps.com/$(date -u -d "$ago days ago" +%Y%m%d).pmtiles"
