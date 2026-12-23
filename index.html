@@ -1699,7 +1699,7 @@ $('home').addEventListener('click', ev => {
 let trips = LS.get('trips', []), offLayer = null, tripBusy = false;
 const OFF_CACHE = 'fedemap-offline';
 const MAP_JS = ['https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/dist/pmtiles.js', 'https://cdn.jsdelivr.net/npm/protomaps-leaflet@5.1.0/dist/protomaps-leaflet.js'];
-const loadJS = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = ko; document.head.append(s); });
+const loadJS = async src => { const b = await (await (await caches.open(OFF_CACHE)).match(src)).blob(); return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = URL.createObjectURL(b); s.onload = ok; s.onerror = ko; document.head.append(s); }); };
 const offKey = i => `https://fedemap.local/catalonia-${i}`;
 // Kept in pieces of 45 MB, one at a time, so the phone does not run out of memory and a cut download can continue
 async function savedMap() {
@@ -1721,7 +1721,7 @@ async function downloadMap(progress) {
     await c.put(k, new Response(new Blob(chunks), { headers: { 'x-date': info.date, 'x-size': n } })); got += n;
   }
   if (got !== info.size) { await caches.delete(OFF_CACHE); throw new Error('mapa'); }
-  await Promise.all(MAP_JS.map(u => fetch(u)));   // the drawing code too: the service worker keeps it
+  await c.addAll(MAP_JS);   // the drawing code too
   await c.put(offKey('info'), new Response(JSON.stringify(info)));
 }
 map.createPane('offl').style.zIndex = 150;   // below the normal tiles, so it only shows where they are missing
