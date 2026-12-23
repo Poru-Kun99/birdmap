@@ -38,6 +38,15 @@ html{background:#1f3d2b}
 #qp{position:fixed;z-index:1150;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 64px);background:var(--bg);border-radius:16px;box-shadow:0 6px 24px #0006;padding:6px;display:none}#qp.open{display:block}
 #qp button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;border:0;background:none;border-radius:12px;padding:6px 10px;text-align:left;font-weight:700;cursor:pointer}#qp button:active{background:var(--bg2)}#qp button[disabled]{opacity:.4}
 #qp svg{width:26px;height:26px;flex:none;color:var(--acc)}#qp small{display:block;color:var(--mut);font-weight:400}
+#home{position:fixed;inset:0;z-index:1900;background:#1f3d2b;color:#fff;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 28px) 18px calc(env(safe-area-inset-bottom) + 18px);display:flex;flex-direction:column;gap:14px}#home[hidden]{display:none}
+#home h1{margin:0;font-size:2rem}#home p{margin:0 0 6px;color:#ffffffc0}
+.hb{display:flex;align-items:center;gap:16px;width:100%;min-height:104px;border:0;border-radius:22px;background:var(--bg);color:var(--ink);padding:14px 18px;text-align:left;font-size:1.3rem;font-weight:800;cursor:pointer;box-shadow:0 3px 0 #0004}.hb:active{transform:translateY(2px);box-shadow:none}
+.hb small{display:block;font-size:.95rem;font-weight:400;color:var(--mut);margin-top:2px}
+.hb i{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;flex:none;color:#fff}.hb i svg{width:34px;height:34px}
+.hs{border:2px solid #ffffff59;background:none;color:#fff;border-radius:18px;min-height:56px;font-weight:700;font-size:1.05rem;cursor:pointer}
+.hl{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:8px}.hl button{flex:1 1 auto;border:0;background:#ffffff1f;color:#fff;border-radius:14px;min-height:46px;padding:0 12px;font-weight:600;cursor:pointer}
+.dimmap .leaflet-offl-pane{filter:invert(.9) hue-rotate(180deg) brightness(.95) contrast(.9)}
+.oth{background:var(--bg2);border-radius:12px;padding:8px 12px}
 #refLine{padding:0 12px 4px;font-size:.82rem;color:var(--mut);flex:none}#sheet:not(.open) #refLine{visibility:hidden}
 .row small.cm{color:var(--ink);font-style:italic;margin-top:2px}
 #addBtn{position:fixed;z-index:999;right:12px;bottom:calc(env(safe-area-inset-bottom) + 100px);width:54px;height:54px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:1.7rem;box-shadow:0 2px 10px #0006;cursor:pointer}
@@ -79,12 +88,20 @@ body.placing #cross{display:block}
 .cl{display:grid;place-items:center;border-radius:50%;color:#fff;font-weight:800;border:3px solid #fff;box-shadow:0 1px 6px #0007}
 .me{width:18px;height:18px;border-radius:50%;background:#0a84ff;border:3px solid #fff;box-shadow:0 0 0 6px #0a84ff33}
 </style>
+<div id="home">
+  <h1>FedeMap</h1><p>¿Qué quieres hacer?</p>
+  <button class="hb" data-home="here"><i style="background:#1f7a4d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.300 7-12A7 7 0 0 0 5 9c0 5.700 7 12 7 12z"/><circle cx="12" cy="9" r="2.500" fill="currentColor"/></svg></i><span>Qué hay aquí<small id="hmHere">Buscando tu posición…</small></span></button>
+  <button class="hb" data-home="ideas"><i style="background:#7c4dbe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="m16.500 7.500-3 6-6 3 3-6z"/></svg></i><span>No sé adónde ir<small>Ideas para hoy, con plan para los dos</small></span></button>
+  <button class="hb" data-home="town"><i style="background:#2b6cb0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg></i><span>Buscar un pueblo<small>Dónde aparcar, qué ver y qué hay</small></span></button>
+  <button class="hs" data-home="map">Ver el mapa</button>
+  <div class="hl"><button data-home="trip">Viaje sin cobertura</button><button data-home="settings">Ajustes</button><button data-home="help">Cómo se usa</button></div>
+</div>
 <div class="bar">
+  <button class="rb" id="btnHome" aria-label="Inicio"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 11.500 12 4l8 7.500V20h-5.500v-5h-5v5H4z"/></svg></button>
   <button class="rb" id="btnLocate" aria-label="Centrar en mi posición"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
   <input id="q" list="spList" placeholder="Buscar pájaro o lugar…" autocomplete="off" enterkeyhint="search">
   <datalist id="spList"></datalist>
   <button class="rb" id="btnLayers" aria-label="Capas del mapa"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 8l10 5 10-5z"/><path d="m2 13 10 5 10-5"/></svg></button>
-  <button class="rb" id="btnSettings" aria-label="Ajustes"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
 </div>
 <button id="here">Buscar aquí</button>
 <div id="layers" role="dialog" aria-label="Capas del mapa"></div>
@@ -248,6 +265,11 @@ label.l{display:block;font-weight:600;margin:10px 0 4px}
     <label for="mapsApp">App para «Cómo llegar»</label>
     <select id="mapsApp"><option value="auto">Google Maps (si no está, Apple Maps)</option><option value="google">Siempre Google Maps</option><option value="apple">Siempre Apple Maps</option></select>
     <p class="hint">Qué app se abre para llevarte en coche hasta un sitio.</p>
+    <label for="who">Compartir con la familia</label>
+    <input id="who" placeholder="Tu nombre (ej.: Mamá)" autocomplete="off">
+    <input id="fam" placeholder="Pega aquí el código familiar" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:6px">
+    <p class="hint" id="famState"></p>
+    <p class="hint">Con el mismo código en los dos móviles, los favoritos, los sitios visitados y los comentarios se ven en ambos.</p>
     <div class="act"><button type="button" id="helpBtn">Cómo se usa</button></div>
     <details id="adv"><summary>Avanzado</summary>
       <label for="key">Clave de eBird</label>
@@ -271,7 +293,7 @@ const LS = {
   get(k, d) { try { const v = localStorage.getItem('birdmap.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('birdmap.' + k, JSON.stringify(v)); } catch {} }
 };
-const cfg = Object.assign({ key: '', radius: 25, back: 14, locale: 'es', big: false, theme: 'auto', keep: 3, auto: true, maps: 'auto' }, LS.get('cfg', {}));
+const cfg = Object.assign({ key: '', radius: 25, back: 14, locale: 'es', big: false, theme: 'auto', keep: 3, auto: true, maps: 'auto', who: '', fam: '' }, LS.get('cfg', {}));
 // Personal data: seen species (by lowercase scientific name), favourites, visited, notes, custom spots
 const mine = Object.assign({ seen: {}, favs: {}, visited: {}, notes: {}, custom: [] }, LS.get('mine', {}));
 const saveMine = () => LS.set('mine', mine);
@@ -536,20 +558,23 @@ const ents = {};
 const reg = (e) => (ents[e.id] = e);
 
 // ================= Geolocation =================
-let me = null, meMarker = null;
+let me = null, meMarker = null, searchSeq = 0;
 function drawMe() {
   if (!me) return;
   if (!meMarker) meMarker = L.marker([me.lat, me.lng], { icon: L.divIcon({ className: '', iconSize: [18, 18], html: '<div class="me"></div>' }), zIndexOffset: 1000, interactive: false }).addTo(map);
   else meMarker.setLatLng([me.lat, me.lng]);
+  renderHome(); if (pendingHere) goHere();
 }
 function locate(andSearch) {
   if (!navigator.geolocation) { status('Ubicación no disponible'); if (andSearch && data.center) refreshUI(); return; }
-  status('Buscando tu posición…', 0);
+  const seq0 = searchSeq; status('Buscando tu posición…', 0);
   navigator.geolocation.getCurrentPosition(pos => {
     me = { lat: pos.coords.latitude, lng: pos.coords.longitude }; drawMe();
+    if (searchSeq !== seq0) return;   // they already chose another place: do not drag the map back
     centerOn([me.lat, me.lng], 12); status('');
     if (andSearch) search(me);
   }, () => {
+    pendingHere = false; $('hmHere').textContent = 'Activa la ubicación del iPhone para usarlo';
     status('No se pudo obtener tu posición. Activa la ubicación para Safari en Ajustes del iPhone.', 7000);
     if (andSearch) search(data.center || last); // refresh even without location
   }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
@@ -651,7 +676,10 @@ async function loadActivity(c) {
 }
 
 async function search(c, r, name = '') {
+  const seq = ++searchSeq;
   curR = r || searchR(); data.place = name;
+  // Without coverage, what was saved for this place (last searches and prepared trips) is used instead
+  const saved = zones.concat(trips.map(t => t.z)).filter(a => a && distKm(a, c) <= Math.max(3, a.r * .4)).pop();
   LS.set('lastCenter', c);
   // A new search replaces any saved zone centred almost at the same place
   const z = { lat: c.lat, lng: c.lng, r: curR };
@@ -664,13 +692,14 @@ async function search(c, r, name = '') {
   const [hs, nt, sp] = await Promise.allSettled([
     cfg.key ? fetchHotspots(c) : [], cfg.key ? fetchNotable(c) : [], cfg.key ? fetchAreaSpecies(c) : []
   ]);
-  if (hs.status === 'fulfilled') z.hotspots = hs.value; else errs.push(hs.reason.message);
-  if (nt.status === 'fulfilled') z.notable = nt.value; else errs.push(nt.reason.message);
+  if (hs.status === 'fulfilled') z.hotspots = hs.value; else { z.hotspots = saved?.hotspots || []; z.failed = 1; errs.push(hs.reason.message); }
+  if (nt.status === 'fulfilled') z.notable = nt.value; else { z.notable = saved?.notable || []; errs.push(nt.reason.message); }
+  if (sp.status !== 'fulfilled') z.species = saved?.species || [];
   if (sp.status === 'fulfilled') z.species = sp.value;
   zones.push(z); trimZones(); mergeZones(); drawAreas(); updatePreview();
-  data.center = c;
+  if (seq === searchSeq) data.center = c;
   refreshUI();
-  status(`${data.hotspots.length} sitios de aves · ${data.notable.length} rarezas · buscando áreas de autocaravana…`, 0);
+  if (seq === searchSeq) status(`${data.hotspots.length} sitios de aves · ${data.notable.length} rarezas · buscando áreas de autocaravana…`, 0);
   if (cfg.key) fetchToday(c).then(t => { data.today = t; if (sortMode === 'today') renderNear(); }).catch(() => {});
   loadActivity(c);
   await osmP;
@@ -678,7 +707,8 @@ async function search(c, r, name = '') {
   // The merged lists live in "zones"; lastData keeps only the small per-search extras
   LS.set('lastData', { today: data.today, center: data.center, place: data.place });
   drawRest(); renderNear(); renderVan();
-  status(errs.length ? 'Algunos datos no cargaron: ' + [...new Set(errs)].join(' · ') : `${data.hotspots.length} sitios de aves · ${poiList().length} lugares de interés · ${evLists()[0].length} eventos`, errs.length ? 7000 : 3500);
+  if (seq === searchSeq) status(z.failed && z.hotspots.length ? 'Sin conexión: se ve lo que había guardado' : errs.length ? 'Algunos datos no cargaron: ' + [...new Set(errs)].join(' · ') : `${data.hotspots.length} sitios de aves · ${poiList().length} lugares de interés · ${evLists()[0].length} eventos`, errs.length ? 7000 : 3500);
+  return z;
 }
 
 // ================= Map rendering =================
@@ -778,11 +808,11 @@ function renderSpp() {
 function renderMine() {
   const r = ref(), favs = Object.values(mine.favs);
   $('tMine').textContent = favs.length || '';
-  const row = f => `<div class="row" data-open="${esc(f.id)}">${dotFor(ents[f.id] || f)}<div class="t">${esc(f.name || (f.kind === 'stop' ? STOP_LABEL[f.d] : 'Sin nombre'))}${mine.visited[f.id] ? ' ✓' : ''}${f.kind === 'event' ? `<small>${esc(evDates(f))}</small>` : ''}${comment(f.id)}</div><small>${fmtKm(distKm(r, f))}</small></div>`;
+  const row = f => `<div class="row" data-open="${esc(f.id)}">${dotFor(ents[f.id] || f)}<div class="t">${esc(f.name || (f.kind === 'stop' ? STOP_LABEL[f.d] : f.kind === 'park' ? parkName(f) : 'Sin nombre'))}${mine.visited[f.id] ? ' ✓' : ''}${f.kind === 'event' ? `<small>${esc(evDates(f))}</small>` : ''}${comment(f.id)}</div><small>${fmtKm(distKm(r, f))}</small></div>`;
   const group = (title, list) => list.length ? `<h3>${title} (${list.length})</h3>` + list.sort((a, b) => distKm(r, a) - distKm(r, b)).map(row).join('') : '';
   const isBird = f => f.kind === 'hot' || f.kind === 'hide' || (f.kind === 'custom' && f.type === 'bird');
   const isVan = f => f.kind === 'van' || f.kind === 'camp' || (f.kind === 'custom' && f.type === 'van');
-  const noted = Object.values(mine.noted || {}).filter(f => mine.notes[f.id] && !mine.favs[f.id] && f.kind !== 'custom');
+  const noted = Object.values(mine.noted || {}).filter(f => (mine.notes[f.id] || others[f.id]) && !mine.favs[f.id] && f.kind !== 'custom');
   $('lMine').innerHTML = `
     ${(group('Sitios de aves', favs.filter(isBird)) + group('Lugares de interés', favs.filter(f => f.kind === 'poi')) + group('Eventos', favs.filter(f => f.kind === 'event')) + group('Pueblos', favs.filter(f => f.kind === 'town')) + group('Gasolineras y descanso', favs.filter(f => f.kind === 'stop')) + group('Autocaravana, campings y parkings', favs.filter(f => isVan(f) || f.kind === 'park')) + group('Otros', favs.filter(f => !isBird(f) && !isVan(f) && !['poi', 'event', 'park', 'town', 'stop'].includes(f.kind))))
       || '<p class="mut">Aún no hay favoritos. Abre cualquier sitio del mapa y toca la estrella ☆ junto a su nombre para guardarlo aquí.</p>'}
@@ -846,7 +876,7 @@ const tagsHtml = a => a.length ? `<div class="tags">${a.map(s => `<span>${esc(s)
 const fromMe = p => me ? `a ${fmtKm(distKm(me, p))} de ti` : '';
 const near = (p, arr, n) => arr.map(x => ({ x, d: distKm(p, x) })).filter(o => o.x !== p).sort((a, b) => a.d - b.d).slice(0, n);
 function personal(e) {
-  return `<label class="l" for="note">💬 Comentario</label><textarea id="note" data-note="${esc(e.id)}" placeholder="${['park', 'van', 'camp', 'stop'].includes(e.kind) ? 'Qué tal se aparca, si se cabe, si es tranquilo…' : 'Qué os ha gustado, qué no, qué hay que recordar…'}">${esc(mine.notes[e.id] || '')}</textarea><p class="mut" style="margin:2px 0 0">Se guarda solo, en este móvil. Lo verás en las listas y en Favoritos.</p>
+  return `<div id="others">${othersHtml(e.id)}</div><label class="l" for="note">💬 Tu comentario</label><textarea id="note" data-note="${esc(e.id)}" placeholder="${['park', 'van', 'camp', 'stop'].includes(e.kind) ? 'Qué tal se aparca, si se cabe, si es tranquilo…' : 'Qué os ha gustado, qué no, qué hay que recordar…'}">${esc(mine.notes[e.id] || '')}</textarea><p class="mut" style="margin:2px 0 0">${famURL() ? 'Se guarda solo y lo ve toda la familia.' : 'Se guarda solo, en este móvil. Lo verás en las listas y en Favoritos.'}</p>
     <div class="btns">
     <button class="btn${mine.visited[e.id] ? ' on' : ''}" data-visit="${esc(e.id)}">${mine.visited[e.id] ? '✓ Visitado' : 'Marcar visitado'}</button>
     <button class="btn" data-share="${esc(e.id)}">Compartir</button></div>`;
@@ -1349,7 +1379,7 @@ async function fetchEvents() {
 }
 async function loadEvents() {
   let c = LS.get('agenda', null);
-  const use = () => { events = (c?.ev || []).filter(e => e.to >= today()).concat(natureEvents(today())); markets = c?.week || []; towns = c?.tw || []; refLine(); drawRest(); renderPoi(); renderEv(); };
+  const use = () => { events = (c?.ev || []).filter(e => e.to >= today()).concat(natureEvents(today())); markets = c?.week || []; towns = c?.tw || []; refLine(); renderHome(); drawRest(); renderPoi(); renderEv(); };
   use();
   if (c?.tw && Date.now() - c.t < 12 * 36e5) return;
   try { c = await fetchEvents(); LS.set('agenda', c); use(); } catch { if (!c) status('No se pudo cargar la agenda de eventos', 4000); }
@@ -1496,7 +1526,7 @@ const fullMap = () => { $('sheet').classList.remove('open'); if ($('card').class
 map.on('click dragstart', fullMap);
 
 // ---- Comments: shown wherever the place is listed
-const comment = id => mine.notes[id] ? `<small class="cm">💬 ${esc(mine.notes[id].slice(0, 90))}</small>` : '';
+const comment = id => [mine.notes[id], ...(others[id] || []).map(o => o.who + ': ' + o.x)].filter(Boolean).map(x => `<small class="cm">💬 ${esc(x.slice(0, 90))}</small>`).join('');
 
 // ---- Road stops: petrol stations next to main roads, service areas and rest areas (tools/update_stops.py)
 const STOP_COL = '#0e7490', STOP_LABEL = { services: 'Área de servicio', rest: 'Área de descanso', fuel: 'Gasolinera' };
@@ -1577,14 +1607,14 @@ function cardTown(p) {
     ${mix.length ? `<h3>Para pasear y comprar</h3>${mix.slice(0, 6).map(o => placeRow(o.x, o.d)).join('')}${rest.length > 6 ? `<div class="btns"><button class="btn" data-seeall="poi">Ver los ${rest.length} en el mapa</button></div>` : ''}` : ''}
     <h3>Para ver aves</h3>${hs.length ? hs.map(o => `<div class="row" data-open="${esc(o.x.id)}">${dotFor(o.x)}<div class="t">${esc(o.x.name)}<small>${esc(hotSub(o.x))}</small></div><small>${fmtKm(o.d)}</small></div>`).join('') : `<p class="mut">${p.busy ? 'Cargando…' : 'Ningún sitio a menos de 12 km.'}</p>`}
     <h3>Para dormir</h3>${beds.length ? beds.map(o => `<div class="row" data-open="${esc(o.x.id)}">${dotFor(o.x)}<div class="t">${esc(o.x.name || 'Sitio para autocaravana')}${comment(o.x.id)}</div><small>${fmtKm(o.d)}</small></div>`).join('') : `<p class="mut">${p.busy ? 'Cargando…' : 'Ningún área ni camping a menos de 25 km.'}</p>`}
-    ${strip(p)}${wxBox(p)}${personal(p)}`, p);
+    ${strip(p)}${wxBox(p)}${inCat(p) ? `<div class="btns"><button class="btn" data-trip="${esc(p.name)}">Guardar para ir sin cobertura</button></div>` : ''}${personal(p)}`, p);
 }
 async function goTown(p) {
   setMode('all'); closeQ(); $('sheet').classList.remove('open');
   L_.sp.clearLayers(); L_.bike.clearLayers(); $('chip').classList.remove('on');   // the last route or species is over
   data.place = p.name; p.busy = true;
   centerOn([p.lat, p.lng], 13); cardTown(p);
-  await search({ lat: p.lat, lng: p.lng }, Math.max(12, Math.min(25, searchR())), p.name);
+  await search({ lat: p.lat, lng: p.lng }, 15, p.name);
   p.busy = false; if (cardEnt === p) status('');
   // Fill in birds and places to sleep, unless they have moved on or are writing a comment
   if (cardEnt === p && document.activeElement?.id !== 'note') { const y = $('cardBody').scrollTop; cardTown(p); $('cardBody').scrollTop = y; }
@@ -1638,9 +1668,189 @@ $('ideasBtn').addEventListener('click', () => showIdeas());
 function remember(name, lat, lng) { LS.set('recent', [[name, lat, lng], ...LS.get('recent', []).filter(r => r[0] !== name)].slice(0, 4)); }
 
 
+// ================= Start screen =================
+let pendingHere = false;
+function renderHome() {
+  const n = me && towns.length ? nearestTown(me) : null;
+  $('hmHere').textContent = me ? (n && n.d < 8 ? n.name : 'Alrededor de tu posición') : 'Buscando tu posición…';
+}
+function showHome() { closeCard(); closeQ(); $('sheet').classList.remove('open'); $('home').hidden = false; renderHome(); }
+const hideHome = () => { $('home').hidden = true; };
+function goHere() {
+  if (!me) { pendingHere = true; status('Buscando tu posición…', 0); return; }
+  pendingHere = false;
+  const n = towns.length ? nearestTown(me) : null;
+  goTown(makeTown(n && n.d < 8 ? n.name : 'Donde estás', me.lat, me.lng, 'Alrededor de donde estás'));
+}
+$('btnHome').addEventListener('click', showHome);
+$('home').addEventListener('click', ev => {
+  const a = ev.target.closest('[data-home]')?.dataset.home; if (!a) return;
+  if (a === 'settings') return openSettings();   // stays on top of the start screen
+  hideHome();
+  if (a === 'here') goHere();
+  if (a === 'ideas') showIdeas();
+  if (a === 'town') $('q').focus();   // inside the tap, so the iPhone opens the keyboard
+  if (a === 'trip') cardTrip();
+  if (a === 'help') openHelp();
+});
+
+// ================= Trips without coverage =================
+// The map is one file with all of Catalonia (.github/workflows/offline-map.yml), kept in the phone and drawn under the normal map
+let trips = LS.get('trips', []), offLayer = null, tripBusy = false;
+const OFF_CACHE = 'fedemap-offline';
+const MAP_JS = ['https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/dist/pmtiles.js', 'https://cdn.jsdelivr.net/npm/protomaps-leaflet@5.1.0/dist/protomaps-leaflet.js'];
+const loadJS = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = ko; document.head.append(s); });
+const offKey = i => `https://fedemap.local/catalonia-${i}`;
+// Kept in pieces of 45 MB, one at a time, so the phone does not run out of memory and a cut download can continue
+async function savedMap() {
+  try {
+    const c = await caches.open(OFF_CACHE), info = await (await c.match(offKey('info')))?.json(); if (!info) return null;
+    const parts = await Promise.all(Array.from({ length: info.parts }, async (_, i) => (await c.match(offKey(i))).blob()));
+    return { info, blob: new Blob(parts) };
+  } catch { return null; }
+}
+async function downloadMap(progress) {
+  const c = await caches.open(OFF_CACHE); if (await c.match(offKey('info'))) return;
+  const info = await (await fetch('data/catalonia-map.json')).json(); let got = 0;
+  for (let i = 0; i < info.parts; i++) {
+    const k = offKey(i), old = await c.match(k);
+    if (old?.headers.get('x-date') === info.date) { got += +old.headers.get('x-size'); progress(got / info.size); continue; }
+    const r = await fetch(`data/catalonia-map-${i}.bin?d=${info.date}`); if (!r.ok) throw new Error('mapa');
+    const rd = r.body.getReader(), chunks = []; let n = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(value); n += value.length; progress((got + n) / info.size); }
+    await c.put(k, new Response(new Blob(chunks), { headers: { 'x-date': info.date, 'x-size': n } })); got += n;
+  }
+  if (got !== info.size) { await caches.delete(OFF_CACHE); throw new Error('mapa'); }
+  await Promise.all(MAP_JS.map(u => fetch(u)));   // the drawing code too: the service worker keeps it
+  await c.put(offKey('info'), new Response(JSON.stringify(info)));
+}
+map.createPane('offl').style.zIndex = 150;   // below the normal tiles, so it only shows where they are missing
+let offWork = null;   // many tiles fail at once: open the saved map only once
+const useOffline = () => (offWork ||= openOffline().finally(() => { offWork = null; }));
+async function openOffline() {
+  if (offLayer) { if (!map.hasLayer(offLayer)) offLayer.addTo(map); return; }
+  const saved = await savedMap(); if (!saved || offLayer) return;
+  try {
+    if (!window.pmtiles) await loadJS(MAP_JS[0]);
+    if (!window.protomapsL) await loadJS(MAP_JS[1]);
+    offLayer ||= protomapsL.leafletLayer({ url: new pmtiles.PMTiles(new pmtiles.FileSource(new File([saved.blob], 'catalonia'))), flavor: 'light', lang: 'es', maxDataZoom: saved.info.zoom, pane: 'offl', maxZoom: 19, attribution: '© OpenStreetMap · Protomaps' });
+    offLayer.addTo(map);
+  } catch (e) { console.warn('offline map', e); }
+}
+let failed = 0;
+for (const b of Object.values(bases)) { b.on('tileerror', () => { if (++failed > 3) useOffline(); }); b.on('tileload', () => { failed = 0; }); }
+addEventListener('offline', useOffline);
+addEventListener('online', () => { failed = 0; if (offLayer) map.removeLayer(offLayer); });
+
+async function cardTrip(name = '') {
+  const has = !!await savedMap();
+  openCard('Preparar un viaje sin cobertura', `<p>Hazlo en casa con wifi. Guarda en el móvil el mapa de toda Catalunya y lo que hay alrededor de un pueblo: parkings, tiendas, eventos y aves vistas.</p>
+    <label class="l" for="tripQ">¿Adónde vais?</label><input class="field" id="tripQ" list="townList" placeholder="Ej.: Besalú" autocomplete="off" value="${esc(name)}"><datalist id="townList">${towns.map(t => `<option value="${esc(t[0])}"></option>`).join('')}</datalist>
+    <div class="btns"><button class="btn pri" id="tripGo">Guardar en el móvil</button></div>
+    <div id="tripBox" class="mut">${has ? 'El mapa de Catalunya ya está guardado. ✓' : 'La primera vez descarga el mapa' + (offSize ? ` (unos ${offSize} MB)` : '') + '.'}</div>
+    ${trips.length ? '<h3>Guardados</h3>' + trips.map(t => `<div class="row" data-town="${esc(t.name)}" data-lat="${t.lat}" data-lng="${t.lng}">${dotTown()}<div class="t">${esc(t.name)}<small>guardado ${fmtAgo(new Date(t.t).toLocaleDateString('sv'))}</small></div></div>`).join('') : ''}
+    <p class="mut">Sin cobertura no funcionan las fotos que no hayáis visto, el tiempo, las búsquedas de sitios nuevos ni «Paradas de camino».</p>`);
+}
+let offSize = 0;
+fetch('data/catalonia-map.json').then(r => r.json()).then(j => { offSize = Math.round(j.size / 1e6); }).catch(() => {});
+async function prepareTrip(raw) {
+  const say = (t, end) => { if ($('tripBox')) $('tripBox').innerHTML = t; if (end) tripBusy = false; };
+  if (tripBusy || !raw) return; tripBusy = true;
+  try {
+    let c = towns.find(x => slug(x[0]) === slug(raw));
+    if (!c) {
+      const p = (await (await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=es&countrycodes=es&viewbox=0.1,42.95,3.4,40.4&q=${encodeURIComponent(raw)}`)).json())[0];
+      if (!p) return say('No encuentro ese lugar. Prueba con el nombre del pueblo.', true);
+      c = [p.name || raw, +p.lat, +p.lon];
+    }
+    const [name, lat, lng] = c;
+    say('Descargando el mapa…');
+    await downloadMap(f => say(`Descargando el mapa: ${Math.min(99, Math.round(f * 100))} %. No cierres la app.`));
+    say('Guardando lo que hay cerca de ' + esc(name) + '…');
+    const z = await search({ lat, lng }, 15, name); status('');
+    if (z.failed) throw new Error('aves');
+    const hs = z.hotspots.map(h => ({ h, d: distKm({ lat, lng }, h) })).sort((a, b) => a.d - b.d).slice(0, 40).map(x => x.h);
+    let n = 0; await pool(hs, 4, async h => { await fetchRecent(h.id).catch(() => {}); say(`Guardando aves vistas: ${++n} de ${hs.length}`); });
+    trips = [{ name, lat, lng, t: Date.now(), z }, ...trips.filter(t => t.name !== name)].slice(0, 3); LS.set('trips', trips);
+    say(`<b>Listo ✓</b> ${esc(name)} se puede ver sin cobertura. Para abrirlo, búscalo como siempre.`, true);
+  } catch { say('No se ha podido guardar todo. Comprueba la conexión y vuelve a probar.', true); }
+}
+
+// ================= Shared favourites and comments =================
+// One small Firebase database per family, used over plain HTTPS. cfg.fam = "database-address#family-secret", never in this file.
+// Every change goes to a queue in the phone first, so it also works without coverage; the newest change to a place wins
+const dev = LS.get('dev', '') || Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join(''); LS.set('dev', dev);
+let famOut = LS.get('famOut', {}), famBusy = false, famT, famMsg = '', others = LS.get('others', {});
+function famURL() {
+  const m = /^(?:https:\/\/)?([a-z0-9-]+(?:\.firebaseio\.com|\.[a-z0-9-]+\.firebasedatabase\.app))\/?#([\w-]{20,})$/i.exec((cfg.fam || '').trim());
+  return m && `https://${m[1]}/fam/${m[2]}`;
+}
+const keyOf = id => btoa(String.fromCharCode(...new TextEncoder().encode(id))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+// Places travel as text: Firebase does not accept some characters in field names and drops empty fields
+const packed = e => { if (!e) return ''; const { busy, ...o } = e; return JSON.stringify(o); };
+function share(kind, id, v) {
+  const t = Date.now(); if (kind !== 'notes') { (mine.ft ||= {})[kind + id] = t; saveMine(); }
+  if (!famURL()) return;
+  famOut[`${kind}/${keyOf(id)}${kind === 'notes' ? '/' + dev : ''}`] = { id, t, ...v }; LS.set('famOut', famOut);
+  famSoon(kind === 'notes' ? 2000 : 500);
+}
+function famJoin() {
+  if (!famURL()) return;
+  for (const e of Object.values(mine.favs)) share('favs', e.id, { v: 1, e: packed(e) });
+  for (const id in mine.visited) share('seen', id, { v: 1 });
+  for (const c of mine.custom) share('custom', c.id, { v: 1, e: packed(c) });
+  for (const id in mine.notes) shareNote(id);
+}
+const shareNote = id => share('notes', id, { x: mine.notes[id] || '', who: cfg.who || 'Familia', e: packed(ents[id] || mine.noted?.[id]) });
+const famSoon = ms => { clearTimeout(famT); famT = setTimeout(famSync, ms); };
+async function famSync() {
+  const u = famURL(); if (!u || famBusy) return; famBusy = true;
+  const call = async o => { const r = await fetch(u + '.json' + (o ? '?print=silent' : ''), o); if (!r.ok) throw new Error(r.status); return o ? null : r.json(); };
+  try {
+    const sent = { ...famOut };
+    if (Object.keys(sent).length) {
+      await call({ method: 'PATCH', body: JSON.stringify(sent) });
+      for (const k in sent) if (famOut[k]?.t === sent[k].t) delete famOut[k];
+      LS.set('famOut', famOut);
+    }
+    famApply(await call() || {});
+    famMsg = 'Conectado ✓ Los cambios se ven en todos los móviles con este código.';
+  } catch (e) { famMsg = /40[0-4]/.test(e.message) ? 'El código no funciona. Comprueba que esté entero.' : 'Sin conexión: se enviará cuando haya cobertura.'; }
+  famBusy = false; $('famState').textContent = famMsg;
+}
+function famApply(j) {
+  let changed = false; const ft = mine.ft ||= {};
+  const each = (kind, fn) => {
+    for (const [k, o] of Object.entries(j[kind] || {})) {
+      if (!o?.id || famOut[kind + '/' + k] || o.t <= (ft[kind + o.id] || 0)) continue;
+      ft[kind + o.id] = o.t; fn(o.id, o.v, o.e ? JSON.parse(o.e) : null); changed = true;
+    }
+  };
+  each('favs', (id, v, e) => { if (v && e) { mine.favs[id] = e; if (!ents[id]) reg({ ...e }); } else delete mine.favs[id]; });
+  each('seen', (id, v) => { v ? (mine.visited[id] ||= Date.now()) : delete mine.visited[id]; });
+  each('custom', (id, v, e) => { mine.custom = mine.custom.filter(c => c.id !== id); if (v && e) mine.custom.push(reg(e)); });
+  const now = {}, seenT = LS.get('famSeen', 0); let fresh = null, top = seenT;
+  for (const byDev of Object.values(j.notes || {})) for (const [d, o] of Object.entries(byDev)) {
+    if (d === dev || !o?.x) continue;
+    (now[o.id] ||= []).push({ who: o.who, x: o.x, t: o.t });
+    if (o.e) { const e = JSON.parse(o.e); (mine.noted ||= {})[o.id] ||= e; if (!ents[o.id]) reg(e); }
+    if (o.t > top) { top = o.t; fresh = o; }
+  }
+  if (JSON.stringify(now) !== JSON.stringify(others)) { others = now; LS.set('others', others); changed = true; }
+  LS.set('famSeen', top);
+  if (!changed) return;
+  saveMine(); parkMemo.clear(); refreshUI();
+  if (cardEnt) { setFavStar(); if ($('others')) $('others').innerHTML = othersHtml(cardEnt.id); }
+  if (fresh && seenT) status(`💬 ${fresh.who} ha comentado: ${ents[fresh.id]?.name || 'un sitio'}`, 5000);
+}
+const othersHtml = id => (others[id] || []).map(o => `<p class="oth"><b>${esc(o.who)}</b> <span class="mut">${new Date(o.t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</span><br>${esc(o.x)}</p>`).join('');
+setInterval(() => { if (!document.hidden) famSync(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) famSync(); });
+addEventListener('online', () => famSync());
+
 // ================= Events =================
 document.addEventListener('click', async ev => {
-  const t = ev.target.closest('[data-open],[data-seen],[data-sp],[data-fav],[data-visit],[data-bike],[data-del],[data-tab],[data-sort],[data-targets],[data-share],[data-route],[data-sub],[data-pg],[data-when],[data-vc],[data-way],[data-town],[data-q],[data-idea],[data-seeall]');
+  const t = ev.target.closest('[data-open],[data-seen],[data-sp],[data-fav],[data-visit],[data-bike],[data-del],[data-tab],[data-sort],[data-targets],[data-share],[data-route],[data-sub],[data-pg],[data-when],[data-vc],[data-way],[data-town],[data-q],[data-idea],[data-seeall],[data-trip]');
   if (!t) return;
   if (t.tagName === 'A') ev.preventDefault();
   const d = t.dataset;
@@ -1652,7 +1862,8 @@ document.addEventListener('click', async ev => {
   if (d.open) { if (ents[d.open]?.kind === 'town') return goTown(ents[d.open]); openEnt(d.open); const e = ents[d.open]; if (e) centerOn([e.lat, e.lng], Math.max(map.getZoom(), 13)); return; }
   if (d.way) return wayStops(ents[d.way]);
   if (d.q === 'ideas') return showIdeas();
-  if (d.q) { const n = towns.length ? nearestTown(me) : null; return goTown(makeTown(n && n.d < 8 ? n.name : 'Donde estás', me.lat, me.lng, 'Alrededor de donde estás')); }
+  if (d.q) return goHere();
+  if (d.trip) return cardTrip(d.trip);
   if (d.town) { const c = d.lat ? [d.town, +d.lat, +d.lng] : towns.find(x => x[0] === d.town); if (c) { remember(...c); goTown(makeTown(...c)); } return; }
   if (d.idea === 'more') { ideaFrom = ideaFrom + 5 < ideaList.length ? ideaFrom + 5 : 0; return renderIdeas(); }
   if (d.idea) return showIdeas(+d.idea);
@@ -1680,12 +1891,13 @@ document.addEventListener('click', async ev => {
   if (d.fav) {
     const e = ents[d.fav]; if (!e) return;
     mine.favs[e.id] ? delete mine.favs[e.id] : (mine.favs[e.id] = { ...e });
+    share('favs', e.id, mine.favs[e.id] ? { v: 1, e: packed(e) } : { v: 0 });
     saveMine(); parkMemo.clear(); setFavStar(); drawHotspots(); drawRest(); renderMine();
     status(mine.favs[e.id] ? 'Guardado en Favoritos' : 'Quitado de Favoritos', 2500); return;
   }
-  if (d.visit) { mine.visited[d.visit] ? delete mine.visited[d.visit] : (mine.visited[d.visit] = Date.now()); saveMine(); openEnt(d.visit); drawHotspots(); drawRest(); return; }
+  if (d.visit) { mine.visited[d.visit] ? delete mine.visited[d.visit] : (mine.visited[d.visit] = Date.now()); share('seen', d.visit, { v: mine.visited[d.visit] ? 1 : 0 }); saveMine(); openEnt(d.visit); drawHotspots(); drawRest(); return; }
   if (d.bike) return bikeRadius(ents[d.bike], +d.km);
-  if (d.del) { mine.custom = mine.custom.filter(c => c.id !== d.del); delete mine.favs[d.del]; saveMine(); closeCard(); drawRest(); renderMine(); return; }
+  if (d.del) { mine.custom = mine.custom.filter(c => c.id !== d.del); delete mine.favs[d.del]; share('custom', d.del, { v: 0 }); share('favs', d.del, { v: 0 }); saveMine(); closeCard(); drawRest(); renderMine(); return; }
   if (d.tab) {
     openTab(d.tab); return;
   }
@@ -1698,8 +1910,8 @@ document.addEventListener('input', ev => {
   const n = ev.target.dataset?.note; if (n === undefined) return;
   const v = ev.target.value.trim(); mine.noted ||= {};
   // A copy of the place is kept, so it opens from Favoritos wherever they are
-  if (v) { mine.notes[n] = v; if (ents[n]) mine.noted[n] = { ...ents[n] }; } else { delete mine.notes[n]; delete mine.noted[n]; }
-  saveMine();
+  if (v) { mine.notes[n] = v; if (ents[n]) mine.noted[n] = { ...ents[n] }; } else { delete mine.notes[n]; if (!others[n]) delete mine.noted[n]; }
+  saveMine(); shareNote(n);
 });
 document.addEventListener('change', async ev => {
   if (ev.target.dataset?.note !== undefined) { renderNear(); renderPoi(); renderEv(); renderVan(); renderMine(); return; }
@@ -1729,10 +1941,11 @@ document.addEventListener('click', async ev => {
   }
 });
 $('cardBody').addEventListener('click', ev => {
+  if (ev.target.id === 'tripGo') prepareTrip($('tripQ').value.trim());
   if (ev.target.id === 'cSave') {
     const name = $('cName').value.trim() || 'Mi sitio', type = $('cType').value;
     const c = { kind: 'custom', id: 'c:' + Date.now(), name, type, lat: +ev.target.dataset.lat, lng: +ev.target.dataset.lng };
-    mine.custom.push(c); saveMine(); drawRest(); renderMine(); cardCustom(reg(c)); status('Sitio guardado');
+    mine.custom.push(c); share('custom', c.id, { v: 1, e: packed(c) }); saveMine(); drawRest(); renderMine(); cardCustom(reg(c)); status('Sitio guardado');
   }
   if (ev.target.id === 'restoreGo') {
     try { Object.assign(mine, { seen: {}, favs: {}, visited: {}, notes: {}, custom: [] }, JSON.parse($('restoreTxt').value)); saveMine(); refreshUI(); closeCard(); status('Datos restaurados'); }
@@ -1759,6 +1972,7 @@ function openHelp() {
     <p>Para guardar un sitio en Favoritos, toca la estrella ☆ junto a su nombre. En cualquier sitio puedes escribir un <b>comentario</b>.</p>
     <p>Arriba: escribe un pueblo o lugar y verás qué hay allí: dónde aparcar, mercados y eventos, tiendas, aves y dónde dormir. ¿No sabes adónde ir? Toca la barra y elige <b>No sé adónde ir</b>. También puedes escribir un pájaro para ver dónde se ha visto. El botón de capas (el de las hojas apiladas) muestra u oculta cada tipo de icono y cambia a satélite o relieve.</p>
     <p>«Buscar aquí» busca dentro del círculo azul, que aparece al mover el mapa. Su tamaño depende del zoom: acerca el mapa para una zona pequeña o aléjalo para una grande (máx. 50 km). Las últimas búsquedas se quedan en el mapa a la vez, cada una marcada con un círculo verde discontinuo (la más reciente, más marcada). Cuántas se guardan se elige en Ajustes.</p>
+    <p>La casita de arriba vuelve al inicio. En <b>Viaje sin cobertura</b> puedes guardar el mapa y un pueblo antes de salir. Si en Ajustes hay un código familiar, los favoritos y comentarios se ven en los dos móviles.</p>
     <p>El botón <b>＋</b> guarda un sitio tuyo (por ejemplo, un buen sitio para dormir).</p></div>`);
 }
 $('helpBtn').addEventListener('click', () => { $('settings').classList.remove('open'); openHelp(); });
@@ -1799,16 +2013,17 @@ $('addBtn').addEventListener('click', () => {
 function openSettings() {
   $('key').value = cfg.key; $('radius').value = cfg.radius; $('back').value = cfg.back; $('locale').value = cfg.locale; $('bigText').checked = cfg.big;
   $('radiusMode').value = cfg.auto ? 'auto' : 'km'; $('radius').style.display = cfg.auto ? 'none' : '';
-  $('mapsApp').value = cfg.maps || 'auto';
+  $('mapsApp').value = cfg.maps || 'auto'; $('who').value = cfg.who; $('fam').value = cfg.fam; $('famState').textContent = famURL() ? famMsg : '';
   $('theme').value = cfg.theme || 'auto'; $('adv').open = !cfg.key; $('keep').value = cfg.keep;
   $('settings').classList.add('open');
 }
-$('btnSettings').addEventListener('click', openSettings);
 $('radiusMode').addEventListener('change', () => { $('radius').style.display = $('radiusMode').value === 'auto' ? 'none' : ''; });
 $('cancel').addEventListener('click', () => $('settings').classList.remove('open'));
 $('setForm').addEventListener('submit', e => {
   e.preventDefault();
-  const oldLocale = cfg.locale, oldBack = cfg.back;
+  const oldLocale = cfg.locale, oldBack = cfg.back, oldFam = cfg.fam + cfg.who;
+  cfg.who = $('who').value.trim(); cfg.fam = $('fam').value.trim();
+  if (cfg.fam && !famURL()) status('Ese código familiar no está completo', 5000);
   cfg.key = $('key').value.trim();
   cfg.radius = Math.min(50, Math.max(1, +$('radius').value || 25)); cfg.auto = $('radiusMode').value === 'auto';
   cfg.maps = $('mapsApp').value; LS.set('noGmaps', 0); // re-check Google Maps after any settings change
@@ -1816,6 +2031,7 @@ $('setForm').addEventListener('submit', e => {
   cfg.locale = $('locale').value; cfg.big = $('bigText').checked; cfg.theme = $('theme').value;
   cfg.keep = Math.min(10, Math.max(1, Math.round(+$('keep').value) || 3));
   LS.set('cfg', cfg); applyBig(); applyTheme();
+  if (oldFam !== cfg.fam + cfg.who) famJoin();
   if (oldLocale !== cfg.locale || oldBack !== cfg.back) { for (const k in recentCache) delete recentCache[k]; for (const k in activity) delete activity[k]; LS.set('activity', activity); zones = []; }
   saveZones(); mergeZones(); drawAreas();
   $('settings').classList.remove('open');
@@ -1829,6 +2045,8 @@ const applyBig = () => document.documentElement.classList.toggle('big', !!cfg.bi
   // One-tap setup: a link ending in #k=YOUR_KEY stores the key and cleans the address
   const m = location.hash.match(/k=([^&]+)/);
   if (m) { cfg.key = decodeURIComponent(m[1]); LS.set('cfg', cfg); history.replaceState(null, '', location.pathname); }
+  const f = m && location.hash === '' && /f=([^&]+)/.exec(m.input);
+  if (f) { cfg.fam = decodeURIComponent(f[1]); LS.set('cfg', cfg); setTimeout(famJoin, 3000); }
 }
 applyBig(); applyTheme(); mergeZones(); drawAreas(); checkHere();
 navigator.storage?.persist?.().catch(() => {});   // ask the browser not to wipe favourites and notes
@@ -1838,7 +2056,8 @@ for (const c of mine.custom) reg(c);
 for (const f of [...Object.values(mine.favs), ...Object.values(mine.noted || {})]) if (!ents[f.id]) reg(f);
 if (data.center) refreshUI();   // cached data shows instantly, also offline
 if (!cfg.key) openSettings();
-else if (!LS.get('helpSeen2', 0)) { LS.set('helpSeen2', 1); setTimeout(openHelp, 1200); }   // first time only
+if (!navigator.onLine) useOffline();
+famSync();
 loadDiscover();
 locate(true);
 }
