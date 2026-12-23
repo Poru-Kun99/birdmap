@@ -106,7 +106,7 @@ body.placing #cross{display:block}
 .b-now{background:#fde3ec;color:#a3124a}
 .mk s{position:absolute;right:-7px;bottom:-7px;width:17px;height:17px;border-radius:5px;background:#1e7d46;color:#fff;border:2px solid #fff;font:900 10px/13px system-ui;text-align:center;text-decoration:none}.mk s.g1{background:#c27803}
 .clp{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;color:#fff;font-weight:800;border:3px solid #fff;background:#7c4dbe;box-shadow:0 1px 6px #0007}
-.evimg{width:100%;height:190px;border-radius:14px;margin:2px 0 10px}
+.sth.evimg{width:100%;height:190px;border-radius:14px;margin:2px 0 10px}
 .pane{overflow-y:auto;flex:1;padding:6px 10px 14px;display:none}
 .pane.on{display:block}
 .row{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
@@ -1344,8 +1344,8 @@ const evNow = e => e.from <= today() && e.to >= today();
 // Events in the searched zones, and the closest ones outside them
 function evLists() {
   if (favOnly) return [Object.values(mine.favs).filter(f => f.kind === 'event'), []];
-  const [a, b] = whenRange(), r = ref(), ok = events.filter(e => e.from <= b && e.to >= a);
-  return [ok.filter(inZones).sort((x, y) => x.from.localeCompare(y.from) || distKm(r, x) - distKm(r, y)), ok.filter(e => !inZones(e)).sort((x, y) => distKm(r, x) - distKm(r, y)).slice(0, 15)];
+  const [a, b] = whenRange(), r = ref(), day = e => e.from < a ? a : e.from, ok = events.filter(e => e.from <= b && e.to >= a);
+  return [ok.filter(inZones).sort((x, y) => day(x).localeCompare(day(y)) || distKm(r, x) - distKm(r, y)), ok.filter(e => !inZones(e)).sort((x, y) => distKm(r, x) - distKm(r, y)).slice(0, 15)];
 }
 const evRow = e => { const n = parksOf(e)[0]; return `<div class="row" data-open="${esc(reg(e).id)}">${e.img ? `<span class="sth" data-w="1" style="background-image:url(&quot;${esc(e.img)}&quot;)"></span>` : dotEv(e)}
   <div class="t">${esc(e.name)}${evNow(e) ? `<span class="badge b-now">${e.from === e.to ? 'HOY' : 'AHORA'}</span>` : ''}${mine.favs[e.id] ? ' ★' : ''}
