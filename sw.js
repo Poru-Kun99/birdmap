@@ -3,7 +3,7 @@
 // - Libraries (cdnjs): served from cache, refreshed in the background.
 // - Map tiles: every tile already seen is kept (up to MAX_TILES) so known areas work offline.
 // - eBird / weather answers: network first, last answer when offline.
-const SHELL = 'birdmap-shell-v3', TILES = 'birdmap-tiles', API = 'birdmap-api', MAX_TILES = 4000;
+const SHELL = 'birdmap-shell-v4', TILES = 'birdmap-tiles', API = 'birdmap-api', MAX_TILES = 4000;
 const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js',
@@ -65,6 +65,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(req.url);
   if (isTile(u)) return e.respondWith(tile(req));
   if (u.hostname === 'api.ebird.org' || u.hostname === 'api.open-meteo.com') return e.respondWith(networkFirst(req, API));
-  if (u.hostname === 'cdnjs.cloudflare.com') return e.respondWith(cacheFirst(req, SHELL));
+  if (/catalonia-map-\d+\.bin$/.test(u.pathname)) return;   // the offline map: the page stores it itself
+  if (u.hostname === 'cdnjs.cloudflare.com' || u.hostname === 'cdn.jsdelivr.net') return e.respondWith(cacheFirst(req, SHELL));
   if (u.origin === location.origin) return e.respondWith(networkFirst(req, SHELL));
 });
