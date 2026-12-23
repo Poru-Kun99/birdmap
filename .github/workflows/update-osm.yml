@@ -13,15 +13,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download Catalonia data from OpenStreetMap
+      - name: Download motorhome areas and bird hides
         timeout-minutes: 30
+        continue-on-error: true
         run: |
           mkdir -p data
           python3 tools/update_osm.py
+      - name: Download places of interest and car parks
+        timeout-minutes: 60
+        continue-on-error: true
+        run: python3 tools/update_places.py
       - name: Commit if changed
         run: |
           git config user.name "birdmap-bot"
           git config user.email "birdmap-bot@users.noreply.github.com"
-          [ -f data/osm-catalonia.json ] || { echo "No data file yet"; exit 0; }
-          git add data/osm-catalonia.json
-          git diff --cached --quiet || (git commit -m "Update OpenStreetMap data" && git push)
+          git add data
+          git diff --cached --quiet && exit 0
+          git commit -m "Update OpenStreetMap data"
+          git pull --rebase && git push
