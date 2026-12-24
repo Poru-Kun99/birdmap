@@ -91,7 +91,7 @@ body.placing #cross{display:block}
 </style>
 <div id="home">
   <h1>FedeMap</h1>
-  <div id="hmWho" hidden><b>¿De quién es este móvil?</b><div><button data-who="Papá">Papá</button><button data-who="Mamá">Mamá</button><button data-who="Pol">Pol</button></div><small>Solo se pregunta una vez. Así todos veis los mismos favoritos y comentarios.</small></div>
+  <div id="hmWho" hidden><b>¿De quién es este móvil?</b><div><button data-who="Fico">Fico</button><button data-who="Susana">Susana</button><button data-who="Pol">Pol</button></div><small>Solo se pregunta una vez. Así todos veis los mismos favoritos y comentarios.</small></div>
   <p id="hmHi">¿Qué quieres hacer?</p>
   <button class="hb" data-home="here"><i style="background:#1f7a4d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.300 7-12A7 7 0 0 0 5 9c0 5.700 7 12 7 12z"/><circle cx="12" cy="9" r="2.500" fill="currentColor"/></svg></i><span>Qué hay aquí<small id="hmHere">Buscando tu posición…</small></span></button>
   <button class="hb" data-home="ideas"><i style="background:#7c4dbe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="m16.500 7.500-3 6-6 3 3-6z"/></svg></i><span>No sé adónde ir<small>Ideas para hoy, con plan para los dos</small></span></button>
@@ -1788,7 +1788,7 @@ async function prepareTrip(raw) {
 // One small Firebase database, used over plain HTTPS. Its private folder is sealed below with the eBird key that every phone
 // of the family already has from its install link, so there is no code to type and this public file gives nothing away
 const FAM_DB = 'https://fedemap-1c27c-default-rtdb.europe-west1.firebasedatabase.app', FAM_SEAL = 'ba8404d00725211bd9a6ffe52cda95e39918d1a44cd69d65195636ceb6b460f4';
-const FAM_NAMES = ['Papá', 'Mamá', 'Pol'];
+const FAM_NAMES = ['Fico', 'Susana', 'Pol'];
 let famSecret = '';
 // Every change goes to a queue in the phone first, so it also works without coverage; the newest change to a place wins
 const dev = LS.get('dev', '') || Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join(''); LS.set('dev', dev);
@@ -2083,7 +2083,12 @@ for (const f of [...Object.values(mine.favs), ...Object.values(mine.noted || {})
 if (data.center) refreshUI();   // cached data shows instantly, also offline
 if (!cfg.key) openSettings();
 if (!navigator.onLine) useOffline();
-famUnlock().then(famSync);
+{
+  // Phones set up with the first names keep working, and their comments are sent again with the new one
+  const renamed = { 'Papá': 'Fico', 'Mamá': 'Susana' }[cfg.who];
+  if (renamed) { cfg.who = renamed; LS.set('cfg', cfg); }
+  famUnlock().then(renamed ? famJoin : famSync);
+}
 loadDiscover();
 locate(true);
 }
