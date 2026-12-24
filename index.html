@@ -563,19 +563,36 @@ function drawMe() {
   else meMarker.setLatLng([me.lat, me.lng]);
   renderHome(); if (pendingHere) goHere();
 }
+let locErr = 0, locating = false;   // locErr: 1 = the iPhone refuses, 2 or 3 = allowed but no position found
 function locate(andSearch) {
   if (!navigator.geolocation) { status('Ubicación no disponible'); if (andSearch && data.center) refreshUI(); return; }
-  const seq0 = searchSeq; status('Buscando tu posición…', 0);
-  navigator.geolocation.getCurrentPosition(pos => {
+  const seq0 = searchSeq; locating = true; status('Buscando tu posición…', 0);
+  const ok = pos => {
+    locating = false; locErr = 0;
     me = { lat: pos.coords.latitude, lng: pos.coords.longitude }; drawMe();
     if (searchSeq !== seq0) return;   // they already chose another place: do not drag the map back
     centerOn([me.lat, me.lng], 12); status('');
     if (andSearch) search(me);
-  }, () => {
-    pendingHere = false; $('hmHere').textContent = 'Activa la ubicación del iPhone para usarlo';
-    status('No se pudo obtener tu posición. Activa la ubicación para Safari en Ajustes del iPhone.', 7000);
+  };
+  const fail = e => {
+    const asked = !andSearch || pendingHere;   // they tapped something: explain it in full
+    locating = false; locErr = e.code; pendingHere = false; renderHome();
     if (andSearch) search(data.center || last); // refresh even without location
-  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    if (e.code !== 1) status('El iPhone no encuentra tu posición ahora mismo. Prueba al aire libre o dentro de un momento.', 7000);
+    else if (asked) { status(''); cardLoc(); }
+  };
+  // Precise first; if it takes too long (indoors), an approximate position is enough
+  navigator.geolocation.getCurrentPosition(ok, e => e.code === 1 ? fail(e) : navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy: false, timeout: 20000, maximumAge: 600000 }), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+}
+// iOS keeps the permission of an installed web app apart from Safari's, so "Safari already has permission" may not be enough
+function cardLoc() {
+  openCard('El iPhone no deja ver tu posición', `<p>Prueba esto por orden. Después de cada paso, cierra FedeMap del todo y vuelve a abrirla.</p>
+    <p><b>1.</b> Ajustes → Privacidad y seguridad → Localización → <b>Sitios web de Safari</b> → «Cuando se use la app», con «Ubicación exacta» activada.</p>
+    <p><b>2.</b> Ajustes → Apps → Safari → <b>Ubicación</b> → «Preguntar» o «Permitir».</p>
+    <p><b>3.</b> Si sigue igual, hay que quitar el icono y volver a instalar la app con el enlace que os pasó Pol.</p>
+    <div class="btns"><button class="btn pri" id="locAgain">Volver a probar</button></div>
+    <p class="mut">Mientras tanto puedes buscar un pueblo por su nombre: funciona igual.</p>`);
+  $('locAgain').addEventListener('click', () => { closeCard(); locate(false); });
 }
 if (navigator.geolocation) navigator.geolocation.watchPosition(p => { me = { lat: p.coords.latitude, lng: p.coords.longitude }; drawMe(); }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
 
@@ -1674,7 +1691,7 @@ function remember(name, lat, lng) { LS.set('recent', [[name, lat, lng], ...LS.ge
 let pendingHere = false, dataDate = '';
 function renderHome() {
   const n = me && towns.length ? nearestTown(me) : null;
-  $('hmHere').textContent = me ? (n && n.d < 8 ? n.name : 'Alrededor de tu posición') : 'Buscando tu posición…';
+  $('hmHere').textContent = me ? (n && n.d < 8 ? n.name : 'Alrededor de tu posición') : locErr === 1 ? 'El iPhone no deja ver la posición. Toca para arreglarlo' : locErr ? 'No encuentro tu posición. Toca para reintentar' : 'Buscando tu posición…';
   $('hmWho').hidden = !famSecret || !!cfg.who;
   $('hmHi').textContent = cfg.who && cfg.who !== '-' ? `¿Qué quieres hacer, ${cfg.who}?` : '¿Qué quieres hacer?';
   // The weekly update runs on GitHub: say so if it ever stops, instead of showing old data in silence
@@ -1684,7 +1701,7 @@ function renderHome() {
 function showHome() { closeCard(); closeQ(); $('sheet').classList.remove('open'); $('home').hidden = false; renderHome(); }
 const hideHome = () => { $('home').hidden = true; };
 function goHere() {
-  if (!me) { pendingHere = true; status('Buscando tu posición…', 0); return; }
+  if (!me) { pendingHere = true; locating ? status('Buscando tu posición…', 0) : locate(false); return; }
   pendingHere = false;
   const n = towns.length ? nearestTown(me) : null;
   goTown(makeTown(n && n.d < 8 ? n.name : 'Donde estás', me.lat, me.lng, 'Alrededor de donde estás'));
@@ -2072,7 +2089,7 @@ const applyBig = () => document.documentElement.classList.toggle('big', !!cfg.bi
 {
   // One-tap setup: a link ending in #k=YOUR_KEY stores the key and cleans the address
   const m = location.hash.match(/k=([^&]+)/);
-  if (m) { cfg.key = decodeURIComponent(m[1]); LS.set('cfg', cfg); history.replaceState(null, '', location.pathname); }
+  if (m) { cfg.key = decodeURIComponent(m[1]); LS.set('cfg', cfg); if (navigator.standalone !== false) history.replaceState(null, '', location.pathname); }   // in iPhone Safari it stays, so the Home Screen icon carries the key
 }
 applyBig(); applyTheme(); mergeZones(); drawAreas(); checkHere();
 navigator.storage?.persist?.().catch(() => {});   // ask the browser not to wipe favourites and notes
