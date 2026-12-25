@@ -691,38 +691,44 @@ const seasonDays = () => {
 const seasonRaw = {};   // days already read, so a second try only asks for the missing ones
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function loadSeason(id, onStep) {
-  const all = LS.get('season2', {}), hit = all[id];
+  const all = LS.get('season3', {}), hit = all[id];
   if (hit && Date.now() - hit.t < 7 * 864e5) return hit;
-  // The site itself plus the other birding sites within 3 km, all in the same request (eBird takes up to 10)
-  const h = ents[id], locs = near(h, data.hotspots, 9).filter(o => o.d <= 3).map(o => o.x.id), region = h.region || id;
-  const raw = seasonRaw[id] ||= {}, days = seasonDays(), step = () => onStep(Object.keys(raw).length / days.length); let why = '';
-  // eBird cuts off bursts: three at a time, and a pause before trying again
-  for (let turn = 0; turn < 3 && days.some(d => !raw[d]); turn++) {
-    if (turn) await wait(turn * 4000);
-    await pool(days.filter(d => !raw[d]), 3, async d => {
-      try { raw[d] = (await ebirdGet(`/data/obs/${encodeURIComponent(region)}/historic/${d}?r=${[id, ...locs.filter(x => x !== id)].join(',')}&cat=species&sppLocale=${cfg.locale}`)).map(o => [o.speciesCode, o.comName, o.sciName]); step(); }
-      catch (err) { why = err.message; await wait(1200); }
-    });
-  }
-  const got = days.filter(d => raw[d]), count = {}; let visits = 0;
-  if (got.length < days.length * .8) throw new Error('eBird no ha contestado a todo. Espera un minuto y prueba otra vez.' + (/^eBird \d/.test(why) ? ` (${why})` : ''));
-  for (const d of got) {
-    if (raw[d].length) visits++;
-    for (const [c, n, sci] of new Map(raw[d].map(o => [o[0], o])).values()) (count[c] ||= [c, n, sci, 0])[3]++;
-  }
-  all[id] = { t: Date.now(), visits, near: locs.filter(x => x !== id).length, top: Object.values(count).sort((a, b) => b[3] - a[3] || a[1].localeCompare(b[1])).slice(0, 40) };
+  const h = ents[id], region = h.region || id, days = seasonDays();
+  // One pass: the site plus other birding sites up to km away, all in the same request (eBird takes up to 10)
+  const read = async (km, sites) => {
+    const others = sites.map(o => o.x.id).filter(x => x !== id).slice(0, 9), raw = seasonRaw[id + '|' + km] ||= {}; let why = '';
+    // eBird cuts off bursts: three at a time, and a pause before trying again
+    for (let turn = 0; turn < 3 && days.some(d => !raw[d]); turn++) {
+      if (turn) await wait(turn * 4000);
+      await pool(days.filter(d => !raw[d]), 3, async d => {
+        try { raw[d] = (await ebirdGet(`/data/obs/${encodeURIComponent(region)}/historic/${d}?r=${[id, ...others].join(',')}&cat=species&sppLocale=${cfg.locale}`)).map(o => [o.speciesCode, o.comName, o.sciName]); onStep(Object.keys(raw).length / days.length, km); }
+        catch (err) { why = err.message; await wait(1200); }
+      });
+    }
+    const got = days.filter(d => raw[d]), count = {}; let visits = 0;
+    if (got.length < days.length * .8) throw new Error('eBird no ha contestado a todo. Espera un minuto y prueba otra vez.' + (/^eBird \d/.test(why) ? ` (${why})` : ''));
+    for (const d of got) {
+      if (raw[d].length) visits++;
+      for (const [c, n, sci] of new Map(raw[d].map(o => [o[0], o])).values()) (count[c] ||= [c, n, sci, 0])[3]++;
+    }
+    return { t: Date.now(), visits, near: others.length ? km : 0, top: Object.values(count).sort((a, b) => b[3] - a[3] || a[1].localeCompare(b[1])).slice(0, 40) };
+  };
+  const sites = near(h, data.hotspots, 400).filter(o => o.d <= 12), close = sites.filter(o => o.d <= 3), wide = [...sites].sort((a, b) => b.x.species - a.x.species);
+  all[id] = await read(3, close);
+  // Few people note birds in small places: look further before giving up
+  if (all[id].visits < 5 && sites.length > close.length) { const w = await read(12, wide).catch(() => null); if (w && w.visits > all[id].visits) all[id] = w; }
   for (const k of Object.keys(all).sort((a, b) => all[b].t - all[a].t).slice(20)) delete all[k];
-  LS.set('season2', all);
+  LS.set('season3', all);
   return all[id];
 }
 async function showSeason(id) {
   const box = $('seasonBox'), e = cardEnt; box.innerHTML = '<p class="mut">Mirando otros años…</p>';
   try {
-    const s = await loadSeason(id, x => { if (cardEnt === e && $('seasonBox') === box) box.innerHTML = `<p class="mut">Mirando otros años… ${Math.round(x * 100)} %</p>`; });
+    const s = await loadSeason(id, (x, km) => { if (cardEnt === e && $('seasonBox') === box) box.innerHTML = `<p class="mut">${km > 3 ? 'Hay pocos datos: buscando también más lejos' : 'Mirando otros años'}… ${Math.round(x * 100)} %</p>`; });
     if (cardEnt !== e) return;
     const often = s.visits >= 5 ? s.top.filter(x => x[3] >= Math.max(2, s.visits * .15)) : s.top;
     box.innerHTML = !s.visits ? '<p class="mut">Nadie apuntó aves por aquí en estas fechas en los últimos tres años.</p>'
-      : `<p class="mut">${s.visits === 1 ? 'Solo hay 1 día con visitas' : (s.visits < 5 ? 'Hay pocos datos: ' : '') + s.visits + ' días con visitas'} alrededor de estas fechas, en los últimos tres años${s.near ? ', contando los sitios de aves a menos de 3 km' : ''}.</p>` +
+      : `<p class="mut">${s.visits === 1 ? 'Solo hay 1 día con visitas' : (s.visits < 5 ? 'Hay pocos datos: ' : '') + s.visits + ' días con visitas'} alrededor de estas fechas, en los últimos tres años${s.near ? ', contando los sitios de aves a menos de ' + s.near + ' km' : ''}.</p>` +
         often.map(([c, n, sci, k]) => `<div class="row">${thumb(sci)}<div class="t" data-sp="${esc(c)}">${esc(n)}<small>${s.visits < 5 ? (k === 1 ? 'vista 1 día' : `vista ${k} días`) : `vista ${k} de los ${s.visits} días`}</small></div></div>`).join('');
   } catch (err) { if (cardEnt === e) box.innerHTML = `<p class="mut">${esc(err.message)}</p><div class="btns"><button class="btn" data-season="${esc(id)}">Probar otra vez</button></div>`; }
 }
