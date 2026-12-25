@@ -133,7 +133,7 @@ body.placing #cross{display:block}
 #sheet.open .tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .sub{display:flex;gap:6px;padding:0 10px 6px;flex:none}.sub[hidden]{display:none}
 .sub button{flex:1;min-height:40px}
-.warn{background:#fff2cc;color:#5c4300;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:.95rem}.warn.red{background:#fde0dc;color:#7a1a10}.warn a{color:inherit;font-weight:700}
+.warn{background:#fff2cc;color:#5c4300;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:.95rem}.warn.red{background:#fde0dc;color:#7a1a10}.warn small{display:block;font-size:.82rem;opacity:.85}.road>div{margin-top:6px}.road>small{margin-top:6px}.warn a{color:inherit;font-weight:700}
 .b-now{background:#fde3ec;color:#a3124a}
 .mk s{position:absolute;right:-7px;bottom:-7px;width:17px;height:17px;border-radius:5px;background:#1e7d46;color:#fff;border:2px solid #fff;font:900 10px/13px system-ui;text-align:center;text-decoration:none}.mk s.g1{background:#c27803}
 .clp{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;color:#fff;font-weight:800;border:3px solid #fff;background:#7c4dbe;box-shadow:0 1px 6px #0007}
@@ -285,7 +285,7 @@ label.l{display:block;font-weight:600;margin:10px 0 4px}
       <input type="file" id="loadBackup" accept=".json,application/json" hidden>
       <p class="hint">Guarda tus favoritos, notas y sitios en un archivo; útil antes de cambiar de móvil o de volver a instalar la app.</p>
       <p class="hint" id="dataState"></p>
-      <p class="hint">Precios del diésel: Ministerio para la Transición Ecológica (Geoportal de Gasolineras), a través de <a href="https://github.com/PabloTheBlink/datos-abiertos-espana">datos-abiertos-espana</a> y <a href="https://preciosgasolina.es/datos/">Gasolina hoy</a> (CC BY 4.0). Riesgo de incendio: Pla Alfa, Agents Rurals, Generalitat de Catalunya.</p>
+      <p class="hint">Precios del diésel: Ministerio para la Transición Ecológica (Geoportal de Gasolineras), a través de <a href="https://github.com/PabloTheBlink/datos-abiertos-espana">datos-abiertos-espana</a> y <a href="https://preciosgasolina.es/datos/">Gasolina hoy</a> (CC BY 4.0). Riesgo de incendio: Pla Alfa, Agents Rurals, Generalitat de Catalunya. Carreteras: Servei Català de Trànsit.</p>
     </details>
     <div class="act"><button type="button" id="cancel">Cancelar</button><button id="save">Guardar</button></div>
   </form>
@@ -899,6 +899,7 @@ function openCard(title, html, ent = null) {
   $('card').classList.add('open'); $('sheet').classList.remove('open');
   $('cardBody').querySelectorAll('[data-wx]').forEach(loadWeather);
   $('cardBody').querySelectorAll('[data-fire]').forEach(loadFire);
+  if (ent) $('cardBody').querySelectorAll('[data-road]').forEach(el => loadRoad(el, ent));
   $('cardBody').querySelectorAll('[data-photo]').forEach(loadPhoto);
   $('cardBody').querySelectorAll('[data-strip]').forEach(loadStrip);
 }
@@ -961,6 +962,7 @@ function openEnt(id) {
   if (e.kind === 'event') return cardEvent(e);
   if (e.kind === 'park') return cardPark(e);
   if (e.kind === 'stop') return cardStop(e);
+  if (e.kind === 'svc') return cardSvc(e);
   if (e.kind === 'town') return cardTown(e);
   const title = e.kind === 'hide' ? 'Observatorio de aves' : 'Punto de vaciado';
   openCard(e.name || title, `${strip(e)}<p class="mut">${title} · ${fromMe(e)}</p>${services(e.tags)}${tagsHtml(vanTags(e.tags))}
@@ -973,7 +975,7 @@ function cardHot(h) {
   openCard(h.name, `${strip(h)}<p class="mut">${fromMe(h)}${me ? ' · ' : ''}última visita ${fmtAgo(h.lastObs)}</p>
     <div class="facts"><div><b>${h.species}</b><span>especies en total</span></div><div><b id="actN">${a ? a.n : '…'}</b><span>últimos ${cfg.back} días</span></div><div><b>${rares.length}</b><span>rarezas recientes</span></div></div>
     ${rares.length ? `<p><span class="badge b-rare">RAREZA</span> ${rares.map(o => esc(o.name)).join(', ')}</p>` : ''}
-    <div class="btns"><button class="btn pri" data-route="${esc(h.id)}">${svg(G.bike, 'ic')} Ruta en bici</button><a class="btn" href="${carLink(h, h.name)}">Cómo llegar</a></div>${fireBox(h)}${parkBox(h)}
+    <div class="btns"><button class="btn pri" data-route="${esc(h.id)}">${svg(G.bike, 'ic')} Ruta en bici</button><a class="btn" href="${carLink(h, h.name)}">Cómo llegar</a></div>${alerts(h)}${parkBox(h)}
     ${wxBox(h)}
     <p>Autocaravana más cerca: ${van ? `<a href="#" data-open="${esc(van.x.id)}">${esc(van.x.name || 'Sin nombre')}</a> · ${fmtKm(van.d)}` : 'ninguna en la zona buscada'}</p>
     <p>Observatorios a menos de 1,5 km: ${hides.length ? hides.map(x => esc(x.name || 'Observatorio') + (x.tags.wheelchair ? ` (silla de ruedas: ${esc(x.tags.wheelchair)})` : '')).join(', ') : 'ninguno'}</p>
@@ -995,9 +997,9 @@ let hsTimer; const drawHotspotsSoon = () => { clearTimeout(hsTimer); hsTimer = s
 function cardVan(v) {
   const hs = near(v, data.hotspots, 5);
   openCard(v.name || 'Sitio para autocaravana', `${strip(v)}<p class="mut">${fromMe(v)}</p>${services(v.tags)}${tagsHtml(vanTags(v.tags))}
-    ${v.tags.website ? `<p><a href="${esc(v.tags.website)}">Web del sitio</a></p>` : ''}
-    <div class="btns"><a class="btn pri" href="${carLink(v, v.name)}">Cómo llegar</a><a class="btn" href="${googleReviews(v, v.kind === 'camp' ? 'camping' : 'área de autocaravanas')}">Opiniones en Google</a>${wayBtn(v)}</div>
-    ${wxBox(v)}
+    ${v.tags.website ? `<p><a href="${esc(webUrl(v.tags.website))}">Web del sitio</a></p>` : ''}
+    <div class="btns"><a class="btn pri" href="${carLink(v, v.name)}">Cómo llegar</a>${callBtn(v.tags.phone)}<a class="btn" href="${googleReviews(v, v.kind === 'camp' ? 'camping' : 'área de autocaravanas')}">Opiniones en Google</a>${wayBtn(v)}</div>${alerts(v)}
+    ${wxBox(v)}${dayBox(v)}
     <h3>Sitios de aves más cercanos</h3>${hs.map(o => `<div class="row" data-open="${esc(o.x.id)}">${dotFor(o.x)}<div class="t">${esc(o.x.name)}<small>${esc(hotSub(o.x))}</small></div><small>${fmtKm(o.d)}</small></div>`).join('') || '<p class="mut">Ninguno cargado.</p>'}
     ${poisNear(v)}${bikeBox(v)}${personal(v)}`, v);
 }
@@ -1024,7 +1026,7 @@ function cardAdd(latlng) {
 // ================= Low-emission zones and fire risk =================
 // Municipalities with a low-emission zone (January 2026). The rules differ, so the text stays general
 let zbeSet; const ZBE = `Barcelona|Badalona|Castelldefels|Cerdanyola del Vallès|Cornellà de Llobregat|El Prat de Llobregat|Girona|Granollers|L'Hospitalet de Llobregat|Lleida|Manresa|Mataró|Mollet del Vallès|Reus|Rubí|Sabadell|Sant Boi de Llobregat|Sant Cugat del Vallès|Santa Coloma de Gramenet|Tarragona|Terrassa|Viladecans|Vilanova i la Geltrú|Olot|Manlleu|Salt|Banyoles|Vic|Sant Adrià de Besòs|Esplugues de Llobregat|Sant Just Desvern|Sant Feliu de Llobregat|Sant Joan Despí|Molins de Rei|Sant Vicenç dels Horts|Gavà|Tortosa|Amposta`;
-const zbeBox = p => (zbeSet ||= new Set(ZBE.split('|').map(slug))).has(slug(p.name)) && inCat(p) ? `<div class="warn"><b>🚐 Aquí hay zona de bajas emisiones.</b> Ocupa solo una parte del municipio. Con etiqueta (B, C, ECO o 0) en general se puede entrar; con la B puede haber límites los días de mucha contaminación. Sin etiqueta no se puede, normalmente de lunes a viernes de 7 a 20 h. Cada pueblo pone sus normas: mira las señales de la entrada.</div>` : '';
+const zbeBox = p => (zbeSet ||= new Set(ZBE.split('|').map(slug))).has(slug(p.name)) && inCat(p) ? `<div class="warn"><b>🚐 Aquí hay zona de bajas emisiones.</b> Con la etiqueta B o C en el parabrisas, en general podéis entrar. Con la B puede haber límites los días de mucha contaminación.</div>` : '';
 // Pla Alfa: today's fire risk by municipality and the natural areas closed because of it (Agents Rurals, open map service)
 const FIRE = 'https://services7.arcgis.com/ZCqVt1fRXwwK6GF4/arcgis/rest/services/', fireCache = {};
 const fireBox = p => inCat(p) ? `<div data-fire="${p.lat},${p.lng}"></div>` : '';
@@ -1051,20 +1053,68 @@ async function loadFire(el) {
   }
 }
 
+// ================= Road closures and bad weather on the road =================
+// Servei Català de Trànsit, copied every half hour by GitHub to the branch "live" (tools/update_traffic.py)
+let traffic = null, trafficAt = 0;
+async function loadTraffic() {
+  if (!traffic || Date.now() - trafficAt > 6e5) {
+    const r = await fetch('https://raw.githubusercontent.com/Poru-Kun99/birdmap/live/traffic.json'); if (!r.ok) throw new Error('traffic');
+    traffic = await r.json(); trafficAt = Date.now();
+  }
+  // Fog and snow change fast, so an old notice is dropped sooner than a closure
+  const h = (Date.now() - new Date(traffic.t)) / 36e5;
+  return traffic.items.filter(i => h < (i.cut ? 24 : 4));
+}
+const ROAD_WX = [[/cadenes/i, '⛓️ Cadenas obligatorias'], [/\bneu\b|nevada|\bgel\b|glaç/i, '❄️ Nieve o hielo'], [/boira/i, '🌫️ Niebla'], [/vent/i, '💨 Viento fuerte'], [/inunda|pluja|aigua/i, '🌧️ Agua en la calzada'], [/esllavissa|despreniment/i, '⛰️ Desprendimiento']];
+function roadLine(i) {
+  const all = [i.what, i.why, i.note].join(' '), wx = ROAD_WX.find(([re]) => re.test(all)), km = x => x && String(+x).replace('.', ',');
+  const note = !i.note ? '' : i.note.length > 14 ? i.note[0] + i.note.slice(1).toLowerCase() : 'hacia ' + i.note[0] + i.note.slice(1).toLowerCase();
+  const where = [km(i.a) && `km ${km(i.a)}${i.b && i.b !== i.a ? ' a ' + km(i.b) : ''}`, /ambdos/i.test(i.way) ? '' : 'en un sentido', note].filter(Boolean).join(' · ');
+  return `<div><b>${i.cut ? '🚧 ' + esc(i.road) + ' cortada' + (wx ? ': ' + wx[1].replace(/^\S+ /, '').toLowerCase() : i.why && !i.wx ? ' por obras' : '') : (wx ? wx[1] : '⚠️ ' + esc(i.what)) + ' en la ' + esc(i.road)}</b>${where ? `<small>${esc(where)}</small>` : ''}</div>`;
+}
+const roadHtml = (title, list) => list.length ? `<div class="warn${list.some(i => i.cut) ? ' red' : ''} road"><b>${title}</b>${list.slice(0, 4).map(roadLine).join('')}<small>Trànsit, ${new Date(traffic.t).toLocaleString('es-ES', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}</small></div>` : '';
+const roadsOn = (rt, items) => items.filter(i => {
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of rt.cells.get(cell(i.lat + a / 50, i.lng + b / 50)) || []) if (distKm(i, q) < .4) return true;
+  return false;
+});
+async function loadRoad(el, p) {
+  try {
+    const items = await loadTraffic(), close = items.filter(i => distKm(i, p) < 8), d = me ? distKm(me, p) : 0;
+    el.innerHTML = roadHtml('En las carreteras de aquí cerca', close);
+    // The route is only asked for when something could be in the way
+    const maybe = items.filter(i => !close.includes(i) && d > 12 && distKm(me, i) + distKm(i, p) < d * 1.35 + 5);
+    if (maybe.length) el.innerHTML = roadHtml('En el camino hasta aquí', roadsOn(await routeTo(p), maybe)) + el.innerHTML;
+  } catch {}   // no coverage: nothing is said, as before
+}
+// Everything that may spoil the plan, at the top of a card: weather, roads and fire
+const alerts = p => `<div data-wxw></div>${inCat(p) ? '<div data-road></div>' : ''}${fireBox(p)}`;
+
 // ================= Weather (Open-Meteo, no key) and photos (Wikipedia) =================
 const wxCache = {};
 const compass = d => ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(d / 45) % 8];
+// Only what matters when driving a motorhome: gusts, snow, ice and storms in the next three days
+function weatherWarn(d) {
+  const names = ['hoy', 'mañana', 'pasado mañana'], out = []; let red = false;
+  const on = test => names.map((_, i) => i).filter(i => i < d.time.length && test(i)), say = l => { const t = l.map(i => names[i]), x = t.length > 1 ? t.slice(0, -1).join(', ') + ' y ' + t.at(-1) : t[0]; return x[0].toUpperCase() + x.slice(1); };
+  const top = (k, l) => Math.max(...l.map(i => d[k][i])), wind = on(i => d.wind_gusts_10m_max[i] >= 60), snow = on(i => d.snowfall_sum[i] >= 1), storm = on(i => d.weather_code[i] >= 95), ice = on(i => d.temperature_2m_min[i] <= 0 && d.precipitation_sum[i] >= 1 && !snow.includes(i));
+  if (wind.length) { const g = Math.round(top('wind_gusts_10m_max', wind)); red ||= g >= 80; out.push(`<b>💨 ${say(wind)}, rachas de hasta ${g} km/h.</b> ${g >= 80 ? 'Mejor no mover la autocaravana.' : 'Con la autocaravana, conducid despacio.'}`); }
+  if (snow.length) out.push(`<b>❄️ ${say(snow)} puede nevar</b> (hasta ${Math.round(top('snowfall_sum', snow))} cm). Mirad si hacen falta cadenas.`);
+  if (ice.length) out.push(`<b>🧊 ${say(ice)} puede haber hielo</b> en la carretera.`);
+  if (storm.length) out.push(`<b>⛈️ ${say(storm)} puede haber tormenta.</b>`);
+  return out.length ? `<div class="warn${red ? ' red' : ''}">${out.map(x => `<div>${x}</div>`).join('')}</div>` : '';
+}
 async function loadWeather(el) {
   const [lat, lng] = el.dataset.wx.split(',').map(Number), k = lat.toFixed(2) + ',' + lng.toFixed(2);
   try {
     if (!wxCache[k] || Date.now() - wxCache[k].t > 18e5) {
-      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,wind_speed_10m,wind_direction_10m,precipitation&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset&timezone=auto&forecast_days=3`);
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,wind_speed_10m,wind_direction_10m,precipitation&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,snowfall_sum,weather_code,wind_gusts_10m_max,wind_speed_10m_max,sunrise,sunset&timezone=auto&forecast_days=3`);
       wxCache[k] = { t: Date.now(), j: await r.json() };
     }
     const { current: c, daily: d } = wxCache[k].j, hm = s => s.slice(11, 16), day = ['Hoy', 'Mañana', 'Pasado'];
     el.innerHTML = `<b>Ahora ${Math.round(c.temperature_2m)}° · viento ${Math.round(c.wind_speed_10m)} km/h ${compass(c.wind_direction_10m)}</b>
-      <div class="d">${d.time.map((_, i) => `<span>${day[i]}: ${Math.round(d.temperature_2m_min[i])}–${Math.round(d.temperature_2m_max[i])}° · lluvia ${d.precipitation_probability_max[i] ?? '–'}% · viento ${Math.round(d.wind_speed_10m_max[i])} · sol ${hm(d.sunrise[i])}–${hm(d.sunset[i])}</span>`).join('')}</div>
+      <div class="d">${d.time.map((_, i) => `<span>${day[i]}: ${Math.round(d.temperature_2m_min[i])}–${Math.round(d.temperature_2m_max[i])}° · lluvia ${d.precipitation_probability_max[i] ?? '–'}% · viento ${Math.round(d.wind_speed_10m_max[i])}, rachas ${Math.round(d.wind_gusts_10m_max[i])} · sol ${hm(d.sunrise[i])}–${hm(d.sunset[i])}</span>`).join('')}</div>
       <span class="mut">Lo mejor para ver aves: la primera hora después de amanecer (${hm(d.sunrise[0])}) y la última antes de anochecer (${hm(d.sunset[0])}).</span>`;
+    const w = $('cardBody').querySelector('[data-wxw]'); if (w && w.parentNode.contains(el)) w.innerHTML = weatherWarn(d);
   } catch { el.textContent = 'No se pudo cargar el tiempo.'; }
 }
 // Aerial view: 3x3 satellite tiles centred on the place (same imagery as the Satélite layer)
@@ -1376,6 +1426,22 @@ function cardPark(e) {
     <p class="mut">Antes de entrar, mira si hay barra de altura o señales: puede faltar en el mapa. Aparcar no significa que se pueda pasar la noche.</p>${personal(e)}`, e);
 }
 
+// ---- Everyday services: the nearest one of each kind (OpenStreetMap, data/services-catalonia.json)
+let dayServices = [];
+const SVC = { s: ['🛒', 'Supermercado', 8], f: ['💊', 'Farmacia', 10], m: ['🩺', 'Centro médico', 15], h: ['🏥', 'Hospital', 40], l: ['🧺', 'Lavandería', 20] };
+const svcDot = s => `<span class="dot" style="background:var(--bg2);font-size:1.15rem">${SVC[s.d][0]}</span>`;
+function dayBox(p) {
+  const rows = Object.entries(SVC).map(([k, v]) => near(p, dayServices.filter(s => s.d === k && Math.abs(s.lat - p.lat) < .4), 1).find(o => o.d <= v[2])).filter(Boolean);
+  return rows.length ? `<h3>Para el día a día</h3>${rows.map(({ x: s, d }) => `<div class="row" data-open="${esc(reg(s).id)}">${svcDot(s)}<div class="t">${SVC[s.d][1]}<small>${esc([s.name, s.hours === '24/7' ? 'abierto 24 h' : ''].filter(Boolean).join(' · '))}</small></div><small>${fmtKm(d)}</small></div>`).join('')}` : '';
+}
+function cardSvc(s) {
+  const label = SVC[s.d][1], name = s.name || label;
+  openCard(name, `<p class="mut">${SVC[s.d][0]} ${label}${me ? ' · ' + fromMe(s) : ''}</p>
+    ${s.hours ? `<p><b>Horario:</b> ${esc(s.hours === '24/7' ? 'abierto las 24 horas' : hoursEs(s.hours))}</p>` : ''}${s.d === 'f' ? '<p class="mut">De noche y en festivos solo abre la que está de guardia: llama antes de ir.</p>' : ''}
+    <div class="btns"><a class="btn pri" href="${carLink(s, name)}">Cómo llegar</a>${callBtn(s.phone)}<a class="btn" href="${googleReviews(s, name)}">${s.hours ? 'Ver en Google' : 'Ver horario en Google'}</a></div>
+    ${parkBox(s)}`, s);
+}
+
 // ---- Cards for places
 const placeRow = (p, d) => `<div class="row" data-open="${esc(reg(p).id)}">${dotPoi(p)}<div class="t">${esc(p.name)}${isToday(p) ? '<span class="badge b-now">HOY</span>' : ''}${mine.favs[p.id] ? ' ★' : ''}
   <small>${esc(poiSub(p))}</small>${comment(p.id)}</div><small>${fmtKm(d)}</small></div>`;
@@ -1392,6 +1458,7 @@ function birdsNear(p) {
   const list = near(p, data.hotspots, 2).filter(o => o.d <= 12);
   return list.length ? `<h3>Para ver aves cerca</h3>${list.map(o => `<div class="row" data-open="${esc(o.x.id)}">${dotFor(o.x)}<div class="t">${esc(o.x.name)}<small>${esc(hotSub(o.x))}</small></div><small>${fmtKm(o.d)}</small></div>`).join('')}` : '';
 }
+const callBtn = t => t ? `<a class="btn" href="tel:${esc(t.split(';')[0].replace(/[^+\d]/g, ''))}">Llamar</a>` : '';
 const webUrl = u => !u ? '' : /^https?:\/\//i.test(u) ? u : 'https://' + u;
 function cardPoi(p) {
   const t = p.tags || {}, desc = t['description:es'] || t.description || t['description:ca'] || '';
@@ -1400,7 +1467,7 @@ function cardPoi(p) {
     ${p.d === 'village' ? '<p>Tiene el distintivo «Poble amb Encant» de la Agència Catalana de Turisme. Para pasear por sus calles.</p>' : ''}
     ${p.days ? `<p><b>Se monta los ${esc(daysText(p.days))}</b>${isToday(p) ? ' <span class="badge b-now">HOY</span>' : ''}${p.street ? '<br>' + esc(p.street) : ''}</p><p class="mut">Suele ser por la mañana. El icono está en el centro del municipio, no en la calle exacta.</p>` : ''}
     ${desc ? `<p>${esc(desc)}</p>` : ''}${t.opening_hours ? `<p><b>Horario:</b> ${esc(hoursEs(t.opening_hours))}</p>` : ''}${addr.trim() ? `<p>${esc(addr)}</p>` : ''}
-    <div class="btns">${goBtns(p)}${t.phone ? `<a class="btn" href="tel:${esc(t.phone.split(';')[0].replace(/[^+\d]/g, ''))}">Llamar</a>` : ''}${t.website ? `<a class="btn" href="${esc(webUrl(t.website))}">Web</a>` : ''}${t.opening_hours || p.days || ['village', 'viewpoint'].includes(p.d) ? '' : `<a class="btn" href="${googleReviews(p, p.name)}">Ver horario en Google</a>`}</div>
+    <div class="btns">${goBtns(p)}${callBtn(t.phone)}${t.website ? `<a class="btn" href="${esc(webUrl(t.website))}">Web</a>` : ''}${t.opening_hours || p.days || ['village', 'viewpoint'].includes(p.d) ? '' : `<a class="btn" href="${googleReviews(p, p.name)}">Ver horario en Google</a>`}</div>
     ${p.d === 'viewpoint' ? fireBox(p) : ''}${parkBox(p)}${birdsNear(p)}${personal(p)}`, p);
 }
 
@@ -1569,6 +1636,7 @@ async function loadDiscover() {
   loadEvents();
   await Promise.allSettled([
     fetch('data/stops-catalonia.json').then(r => r.json()).then(j => { stops = j.items.map(i => ({ kind: 'stop', id: 's:' + i.id, d: i.d, g: i.g, name: i.name || '', lat: i.lat, lng: i.lng, tags: i.t || {} })); }),
+    fetch('data/services-catalonia.json').then(r => r.json()).then(j => { dayServices = j.items.map(([d, lat, lng, name, hours, phone]) => ({ kind: 'svc', id: `v:${d}:${lat},${lng}`, d, lat, lng, name, hours, phone })); }),
     fetch('data/fuel-prices.json').then(r => r.json()).then(j => { fuel = j; }),
     fetch('data/places-catalonia.json').then(r => r.json()).then(j => { dataDate = String(j.updated || '').slice(0, 10); renderHome(); places = places.concat(j.items.filter(i => !NOT_CURIOUS.has(i.d)).map(i => ({ kind: 'poi', id: 'p:' + i.id, g: i.g, d: i.d, name: i.name, lat: i.lat, lng: i.lng, tags: i.t }))); }),
     (async () => {
@@ -1672,25 +1740,33 @@ function cardStop(s) {
     <p class="mut">${s.d === 'fuel' ? (s.g === 2 ? 'OpenStreetMap indica que entran camiones, así que la autocaravana también.' : 'Está junto a una carretera principal y no tiene límite de altura apuntado en OpenStreetMap. Mira el cartel de altura antes de entrar.') : 'En autopista, comprueba que quede en tu sentido de la marcha.'}</p>${personal(s)}`, s);
 }
 // Stops along the way: car route (OpenStreetMap, FOSSGIS server) and every stop close to it, in driving order
+// Driving route from here, with its points filed by map cell to find quickly what lies on it
+const routes = {};
+async function routeTo(p) {
+  const from = me, key = [from.lat, from.lng, p.lat, p.lng].map(x => x.toFixed(2)).join();
+  if (routes[key]) return routes[key];
+  const j = await (await fetch(`https://routing.openstreetmap.de/routed-car/route/v1/driving/${from.lng},${from.lat};${p.lng},${p.lat}?overview=full&geometries=geojson`)).json();
+  const rt = j.routes?.[0]; if (!rt) throw new Error('route');
+  const pts = rt.geometry.coordinates.map(([lng, lat]) => ({ lat, lng })), cells = new Map(); let km = 0;
+  pts.forEach((a, i) => {
+    const step = i ? distKm(pts[i - 1], a) : 0, n = Math.max(1, Math.ceil(step / .3));
+    for (let k = 1; k <= n; k++) {
+      const b = i ? { lat: pts[i - 1].lat + (a.lat - pts[i - 1].lat) * k / n, lng: pts[i - 1].lng + (a.lng - pts[i - 1].lng) * k / n } : a, key = cell(b.lat, b.lng);
+      cells.has(key) ? cells.get(key).push({ ...b, km: km + step * k / n }) : cells.set(key, [{ ...b, km: km + step * k / n }]);
+    }
+    km += step;
+  });
+  return routes[key] = { pts, cells, distance: rt.distance, duration: rt.duration };
+}
 async function wayStops(p) {
-  const from = me; if (!p || !from) return status('Hace falta tu ubicación para buscar paradas de camino', 5000);
+  if (!p || !me) return status('Hace falta tu ubicación para buscar paradas de camino', 5000);
   status('Buscando paradas de camino…', 0);
   try {
-    const j = await (await fetch(`https://routing.openstreetmap.de/routed-car/route/v1/driving/${from.lng},${from.lat};${p.lng},${p.lat}?overview=full&geometries=geojson`)).json();
-    const rt = j.routes?.[0]; if (!rt) throw new Error();
-    const pts = rt.geometry.coordinates.map(([lng, lat]) => ({ lat, lng })), near = new Map(); let km = 0;
-    pts.forEach((a, i) => {
-      const step = i ? distKm(pts[i - 1], a) : 0, n = Math.max(1, Math.ceil(step / .3));
-      for (let k = 1; k <= n; k++) {
-        const b = i ? { lat: pts[i - 1].lat + (a.lat - pts[i - 1].lat) * k / n, lng: pts[i - 1].lng + (a.lng - pts[i - 1].lng) * k / n } : a, key = cell(b.lat, b.lng);
-        near.has(key) ? near.get(key).push({ ...b, km: km + step * k / n }) : near.set(key, [{ ...b, km: km + step * k / n }]);
-      }
-      km += step;
-    });
+    const rt = await routeTo(p), { pts, cells } = rt, cuts = await loadTraffic().then(x => roadsOn(rt, x)).catch(() => []);
     const found = [];
     for (const s of stops) {
       let best = null;
-      for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) for (const q of near.get(cell(s.lat + i / 50, s.lng + k / 50)) || []) { const d = distKm(s, q); if (d < (s.d === 'fuel' ? .25 : .5) && (!best || d < best.d)) best = { d, km: q.km }; }
+      for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) for (const q of cells.get(cell(s.lat + i / 50, s.lng + k / 50)) || []) { const d = distKm(s, q); if (d < (s.d === 'fuel' ? .25 : .5) && (!best || d < best.d)) best = { d, km: q.km }; }
       if (best && best.km > 2) found.push({ s, km: best.km });
     }
     found.sort((a, b) => a.km - b.km);
@@ -1698,7 +1774,7 @@ async function wayStops(p) {
     const line = L.polyline(pts, { color: STOP_COL, weight: 6, opacity: .85 }).addTo(L_.bike);
     found.forEach(({ s }) => L.marker([s.lat, s.lng], { icon: stopIcon(s), zIndexOffset: 600 }).on('click', () => openEnt(reg(s).id)).addTo(L_.bike));
     const h = Math.floor(rt.duration / 3600), m = Math.round(rt.duration % 3600 / 60), t = (h ? h + ' h ' : '') + m + ' min';
-    openCard('Paradas de camino a ' + p.name, `<p>${fmtKm(rt.distance / 1000)} · unos ${t} en coche; con la autocaravana, algo más.</p>
+    openCard('Paradas de camino a ' + p.name, `<p>${fmtKm(rt.distance / 1000)} · unos ${t} en coche; con la autocaravana, algo más.</p>${roadHtml('En el camino', cuts)}
       ${found.length ? found.map(o => stopRow(o.s, `en el km ${Math.round(o.km)}`)).join('') + '<p class="mut">Los kilómetros se cuentan desde donde estáis ahora. En autopista, alguna puede quedar en el sentido contrario.</p>' : '<p class="mut">No consta ninguna parada justo en esta ruta.</p>'}`);
     map.fitBounds(line.getBounds(), { paddingTopLeft: [30, 70], paddingBottomRight: [30, 90] });
     $('chipTxt').textContent = 'Camino a ' + p.name; $('chip').classList.add('on'); status('');
@@ -1719,10 +1795,11 @@ function cardTown(p) {
   const mix = [], used = {}; for (const o of rest) (used[o.x.g] = (used[o.x.g] || 0) + 1) <= 2 && mix.push(o);
   const plans = mk.sort((a, b) => !!isToday(b.x) - !!isToday(a.x)).map(o => placeRow(o.x, o.d)).join('') + ev.slice(0, 5).map(o => evRow(o.x)).join('');
   openCard(p.name, `<p class="mut">${esc([village ? 'Poble amb Encant' : '', p.sub].filter(Boolean).join(' · '))}${me && distKm(me, p) > .5 ? (village || p.sub ? ' · ' : '') + fromMe(p) : ''}</p>
-    <div class="btns">${goBtns(p)}</div>${fireBox(p)}${zbeBox(p)}
+    <div class="btns">${goBtns(p)}</div>${alerts(p)}${zbeBox(p)}
     ${inCat(p) ? `<h3>Hoy y estos días</h3>${plans || '<p class="mut">No consta ningún mercado ni evento en las próximas dos semanas.</p>'}` : '<p class="mut">Fuera de Catalunya solo hay datos de aves y áreas de autocaravana.</p>'}
     ${parkBox(p)}
     ${mix.length ? `<h3>Para pasear y comprar</h3>${mix.slice(0, 6).map(o => placeRow(o.x, o.d)).join('')}${rest.length > 6 ? `<div class="btns"><button class="btn" data-seeall="poi">Ver los ${rest.length} en el mapa</button></div>` : ''}` : ''}
+    ${dayBox(p)}
     <h3>Para ver aves</h3>${hs.length ? hs.map(o => `<div class="row" data-open="${esc(o.x.id)}">${dotFor(o.x)}<div class="t">${esc(o.x.name)}<small>${esc(hotSub(o.x))}</small></div><small>${fmtKm(o.d)}</small></div>`).join('') : `<p class="mut">${p.busy ? 'Cargando…' : 'Ningún sitio a menos de 12 km.'}</p>`}
     <h3>Para dormir</h3>${beds.length ? beds.map(o => `<div class="row" data-open="${esc(o.x.id)}">${dotFor(o.x)}<div class="t">${esc(o.x.name || 'Sitio para autocaravana')}${comment(o.x.id)}</div><small>${fmtKm(o.d)}</small></div>`).join('') : `<p class="mut">${p.busy ? 'Cargando…' : 'Ningún área ni camping a menos de 25 km.'}</p>`}
     ${strip(p)}${wxBox(p)}${inCat(p) ? `<div class="btns"><button class="btn" data-trip="${esc(p.name)}">Guardar para ir sin cobertura</button></div>` : ''}${personal(p)}`, p);
@@ -2205,6 +2282,7 @@ function openHelp() {
     <p>Toca cualquier icono para ver fotos del sitio, el tiempo, qué se ha visto y la <b>ruta en bici</b>. Toca una foto para verla en grande y desliza para ver las demás.</p>
     <p>Para identificar un pájaro por foto y apuntar lo que ves, usa <b>Birda</b>; para reconocerlo por el canto, <b>Merlin</b>.</p>
     <p>Toca los botones de abajo para abrir cada lista: <b>Aves</b>, <b>Qué ver</b> (lugares y eventos), <b>Paradas</b> (dormir, gasolina y vaciado) y <b>Favoritos</b>. El mapa enseña solo lo que has tocado; para verlo todo otra vez, toca la etiqueta «Solo…» de arriba. Si tocas el mapa, los menús se cierran.</p>
+    <p>Los recuadros amarillos y rojos avisan de algo que puede cambiar el plan: viento fuerte, nieve, carreteras cortadas o riesgo de incendio. Si no sale ninguno, no hay nada que avisar o no hay cobertura.</p>
     <p>Para guardar un sitio en Favoritos, toca la estrella ☆ junto a su nombre. En cualquier sitio puedes escribir un <b>comentario</b>.</p>
     <p>Arriba: escribe un pueblo o lugar y verás qué hay allí: dónde aparcar, mercados y eventos, tiendas, aves y dónde dormir. ¿No sabes adónde ir? Toca la barra y elige <b>No sé adónde ir</b>. También puedes escribir un pájaro, en castellano o catalán, para ver dónde se ha visto. Elige en la lista que sale al escribir. El botón de las hojas apiladas cambia a satélite o relieve.</p>
     <p>«Buscar aquí» busca dentro del círculo azul, que aparece al mover el mapa. Su tamaño depende del zoom: acerca el mapa para una zona pequeña o aléjalo para una grande (máx. 50 km). Las últimas búsquedas se quedan en el mapa a la vez, cada una marcada con un círculo verde discontinuo (la más reciente, más marcada). Cuántas se guardan se elige en Ajustes.</p>
