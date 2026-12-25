@@ -1437,7 +1437,7 @@ function dayBox(p) {
 function cardSvc(s) {
   const label = SVC[s.d][1], name = s.name || label;
   openCard(name, `<p class="mut">${SVC[s.d][0]} ${label}${me ? ' · ' + fromMe(s) : ''}</p>
-    ${s.hours ? `<p><b>Horario:</b> ${esc(s.hours === '24/7' ? 'abierto las 24 horas' : hoursEs(s.hours))}</p>` : ''}${s.d === 'f' ? '<p class="mut">De noche y en festivos solo abre la que está de guardia: llama antes de ir.</p>' : ''}
+    ${s.hours ? `<p><b>Horario:</b> ${esc(s.hours === '24/7' ? 'abierto las 24 horas' : hoursEs(s.hours))}</p>` : ''}${s.d === 'f' ? '<p class="mut">De noche y en festivos solo abre la que está de guardia. ' + (s.phone ? 'Llama antes de ir.' : 'El cartel de la puerta dice cuál es.') + '</p>' : ''}
     <div class="btns"><a class="btn pri" href="${carLink(s, name)}">Cómo llegar</a>${callBtn(s.phone)}<a class="btn" href="${googleReviews(s, name)}">${s.hours ? 'Ver en Google' : 'Ver horario en Google'}</a></div>
     ${parkBox(s)}`, s);
 }
