@@ -264,7 +264,7 @@ label.l{display:block;font-weight:600;margin:10px 0 4px}
   <form id="setForm">
     <h2 style="margin:0 0 6px">Ajustes</h2>
     <label for="theme">Apariencia</label>
-    <select id="theme"><option value="auto">Automática (como el iPhone)</option><option value="light">Clara</option><option value="dark">Oscura</option></select>
+    <select id="theme"><option value="auto">Automática (como el móvil)</option><option value="light">Clara</option><option value="dark">Oscura</option></select>
     <p class="hint">Oscura baja el brillo de la app y del mapa; útil de noche o al amanecer.</p>
     <label><input type="checkbox" id="bigText">Texto grande</label>
     <p class="hint">Aumenta el tamaño de las letras en toda la app.</p>
@@ -341,13 +341,17 @@ function status(msg, ms = 3000) {
   const el = $('status'); el.textContent = msg; el.style.display = msg ? 'block' : 'none';
   clearTimeout(statusTimer); if (msg && ms) statusTimer = setTimeout(() => el.style.display = 'none', ms);
 }
+// Android: installs as an app through the manifest. The iPhone must not get it: its Home Screen icon carries the key in the address
+const ANDROID = /Android/i.test(navigator.userAgent);
+if (ANDROID) document.head.insertAdjacentHTML('beforeend', '<link rel="manifest" href="app.webmanifest">');
+const PHONE = ANDROID ? 'móvil' : 'iPhone';
 const bikeLink = p => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=bicycling`;
 const carLink = (p, n) => `https://maps.apple.com/?daddr=${p.lat},${p.lng}&q=${encodeURIComponent(n || 'Destino')}`;
 // "Cómo llegar": Google Maps first; Apple Maps (the link's own address) when Google Maps is not installed.
 // A web page cannot ask iOS which apps exist, so it tries Google Maps and, if the app does not open, falls back.
 document.addEventListener('click', ev => {
   const a = ev.target.closest('a[href^="https://maps.apple.com/?daddr="]'); if (!a) return;
-  const app = cfg.maps || 'auto', d = new URL(a.href).searchParams.get('daddr');
+  const app = ANDROID ? 'google' : cfg.maps || 'auto', d = new URL(a.href).searchParams.get('daddr');
   if (app === 'apple' || (app === 'auto' && LS.get('noGmaps', 0))) return;
   ev.preventDefault();
   if (app === 'google') { location.href = `https://www.google.com/maps/dir/?api=1&destination=${d}`; return; }
@@ -605,7 +609,7 @@ function locate(andSearch) {
     locating = false; locErr = e.code; pendingHere = false; renderHome();
     if (andSearch && searchSeq === seq0) search(data.center || last); // refresh even without location, unless they already chose a place
     if (!asked && searchSeq !== seq0) { if ($('status').textContent.startsWith('Buscando tu')) status(''); }   // they are already looking at a town
-    else if (e.code !== 1) status('El iPhone no encuentra tu posición ahora mismo. Prueba al aire libre o dentro de un momento.', 7000);
+    else if (e.code !== 1) status(`El ${PHONE} no encuentra tu posición ahora mismo. Prueba al aire libre o dentro de un momento.`, 7000);
     else if (asked) { status(''); cardLoc(); }
   };
   // Precise first; if it takes too long (indoors), an approximate position is enough
@@ -613,10 +617,8 @@ function locate(andSearch) {
 }
 // iOS keeps the permission of an installed web app apart from Safari's, so "Safari already has permission" may not be enough
 function cardLoc() {
-  openCard('El iPhone no deja ver tu posición', `<p>Prueba esto por orden. Después de cada paso, cierra FedeMap del todo y vuelve a abrirla.</p>
-    <p><b>1.</b> Ajustes → Privacidad y seguridad → Localización → <b>Sitios web de Safari</b> → «Cuando se use la app», con «Ubicación exacta» activada.</p>
-    <p><b>2.</b> Ajustes → Apps → Safari → <b>Ubicación</b> → «Preguntar» o «Permitir».</p>
-    <p><b>3.</b> Si sigue igual, hay que quitar el icono y volver a instalar la app con el enlace que os pasó Pol.</p>
+  openCard(`El ${PHONE} no deja ver tu posición`, `<p>Prueba esto por orden. Después de cada paso, cierra FedeMap del todo y vuelve a abrirla.</p>
+    ${ANDROID ? '<p><b>1.</b> Ajustes → <b>Ubicación</b>: activada.</p><p><b>2.</b> Ajustes → Aplicaciones → Chrome → Permisos → <b>Ubicación</b> → «Permitir mientras se usa la aplicación». Si FedeMap sale en la lista de aplicaciones, haz lo mismo con ella.</p>' : '<p><b>1.</b> Ajustes → Privacidad y seguridad → Localización → <b>Sitios web de Safari</b> → «Cuando se use la app», con «Ubicación exacta» activada.</p><p><b>2.</b> Ajustes → Apps → Safari → <b>Ubicación</b> → «Preguntar» o «Permitir».</p><p><b>3.</b> Si sigue igual, hay que quitar el icono y volver a instalar la app con el enlace que os pasó Pol.</p>'}
     <div class="btns"><button class="btn pri" id="locAgain">Volver a probar</button></div>
     <p class="mut">Mientras tanto puedes buscar un pueblo por su nombre: funciona igual.</p>`);
   $('locAgain').addEventListener('click', () => { closeCard(); locate(false); });
@@ -2126,7 +2128,7 @@ function remember(name, lat, lng) { LS.set('recent', [[name, lat, lng], ...LS.ge
 let pendingHere = false, dataDate = '';
 function renderHome() {
   const n = me && towns.length ? nearestTown(me) : null;
-  $('hmHere').textContent = me ? (n && n.d < 8 ? n.name : 'Alrededor de tu posición') : locErr === 1 ? 'El iPhone no deja ver la posición. Toca para arreglarlo' : locErr ? 'No encuentro tu posición. Toca para reintentar' : 'Buscando tu posición…';
+  $('hmHere').textContent = me ? (n && n.d < 8 ? n.name : 'Alrededor de tu posición') : locErr === 1 ? `El ${PHONE} no deja ver la posición. Toca para arreglarlo` : locErr ? 'No encuentro tu posición. Toca para reintentar' : 'Buscando tu posición…';
   $('hmWho').hidden = !famSecret || !!cfg.who;
   $('hmHi').textContent = cfg.who && cfg.who !== '-' ? `¿Qué quieres hacer, ${cfg.who}?` : '¿Qué quieres hacer?';
   // The weekly update runs on GitHub: say so if it ever stops, instead of showing old data in silence
