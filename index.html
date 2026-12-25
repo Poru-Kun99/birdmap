@@ -592,7 +592,7 @@ function drawMe() {
 let locErr = 0, locating = false;   // locErr: 1 = the iPhone refuses, 2 or 3 = allowed but no position found
 function locate(andSearch) {
   if (!navigator.geolocation) { status('Ubicación no disponible'); if (andSearch && data.center) refreshUI(); return; }
-  const seq0 = searchSeq; locating = true; status('Buscando tu posición…', 0);
+  const seq0 = searchSeq; locating = true; status('Buscando tu posición…', andSearch ? 2500 : 0);
   const ok = pos => {
     locating = false; locErr = 0;
     me = { lat: pos.coords.latitude, lng: pos.coords.longitude }; drawMe();
@@ -954,7 +954,7 @@ function setFavStar() {
   fv.dataset.fav = e.id; fv.textContent = on ? '★' : '☆'; fv.classList.toggle('on', on);
   fv.setAttribute('aria-label', on ? 'Quitar de favoritos' : 'Guardar en favoritos');
 }
-function closeCard(keepMarks) { $('card').classList.remove('open'); cardEnt = null; cardStack = []; fromCard = false; document.activeElement?.blur(); if (keepMarks !== true) L_.park.clearLayers(); }
+function closeCard(keepMarks, keepFocus) { $('card').classList.remove('open'); cardEnt = null; cardStack = []; fromCard = false; if (keepFocus !== true) document.activeElement?.blur(); if (keepMarks !== true) L_.park.clearLayers(); }
 // Dragging a card down closes it: from its header, or from anywhere when it is scrolled to the top
 {
   const card = $('card'), body = $('cardBody'); let g = null;
@@ -2099,7 +2099,8 @@ async function findOnMap(raw) {
     $('qp').innerHTML = '<h4>¿Cuál de estos?</h4>' + go.map(p => placeBtn(p[0], p[1], p[2], PIN, p[3])).join('');
   } catch { $('qp').innerHTML = '<p>Sin conexión para buscar lugares en el mapa.</p>'; }
 }
-$('q').addEventListener('focus', () => { drawQ(); loadBirds(); });
+$('q').addEventListener('focus', () => { if ($('card').classList.contains('open')) closeCard(false, true);   // the results would be behind the card
+  drawQ(); loadBirds(); });
 $('q').addEventListener('input', drawQ);
 // The keyboard's «Buscar» key: go straight there when it is clear what they mean, if not leave the list to choose from
 $('q').addEventListener('keydown', ev => {
