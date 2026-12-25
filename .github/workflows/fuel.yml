@@ -20,6 +20,7 @@ jobs:
             data/stops-catalonia.json
             data/fuel-prices.json
           sparse-checkout-cone-mode: false
+      - run: pip install --quiet xlrd==2.0.1
       - run: python3 tools/update_fuel.py
       - name: Commit if changed
         run: |
