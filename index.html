@@ -41,7 +41,7 @@ html{background:#1f3d2b}
 #qp button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;border:0;background:none;border-radius:12px;padding:6px 10px;text-align:left;font-weight:700;cursor:pointer}#qp button:active{background:var(--bg2)}#qp button[disabled]{opacity:.4}
 #qp svg{width:26px;height:26px;flex:none;color:var(--acc)}#qp small{display:block;color:var(--mut);font-weight:400}
 #home{position:fixed;inset:0;z-index:1900;background:#1f3d2b;color:#fff;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 10px);display:flex;flex-direction:column;gap:10px}#home[hidden]{display:none}
-#home>*{flex-shrink:0}#hmDay{display:block;width:100%;min-height:108px;border:0;border-radius:22px;padding:14px 16px;text-align:left;color:#fff;background:#ffffff1f center 30%/cover no-repeat;cursor:pointer;position:relative;overflow:hidden}#hmDay.ph::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0d1f15e0,#0d1f1566 70%,#0d1f1526)}#hmDay>*{position:relative;display:block;max-width:75%}#hmDay b{font-size:1.15rem}#hmDay span{margin-top:12px;font-weight:700}#hmDay small{color:#ffffffd9;font-size:.85rem}
+#home>*{flex-shrink:0}#hmDay{display:flex;flex-direction:column;justify-content:center;width:100%;min-height:124px;border:0;border-radius:20px;padding:10px 16px;text-align:left;color:#fff;background:#ffffff1f;cursor:pointer;position:relative;overflow:hidden}#hmDay>*{position:relative;display:block;max-width:58%}#hmDay img{position:absolute;right:0;top:0;width:50%;height:100%;max-width:none;object-fit:cover;object-position:50% 25%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 40%);mask-image:linear-gradient(90deg,transparent,#000 40%)}#hmDay b{font-size:1.1rem;line-height:1.3}#hmDay span{margin-top:8px;font-weight:700;line-height:1.25}#hmDay small{color:#ffffffd9;font-size:.82rem;line-height:1.3}
 #home h1{margin:0;font-size:1.7rem}#home p{margin:0;color:#ffffffc0}#home [hidden]{display:none}
 #hmWho{background:#ffffff1f;border-radius:18px;padding:14px 16px}#hmWho div{display:flex;gap:8px;margin:10px 0 8px}#hmWho button{flex:1;min-height:54px;border:0;border-radius:14px;background:var(--gold);color:#1c1c1c;font-weight:800;font-size:1.1rem;cursor:pointer}#hmWho small{color:#ffffffc0}
 .hb{display:flex;align-items:center;gap:16px;width:100%;min-height:76px;border:0;border-radius:20px;background:var(--bg);color:var(--ink);padding:9px 16px;text-align:left;font-size:1.22rem;font-weight:800;cursor:pointer;box-shadow:0 3px 0 #0004}.hb:active{transform:translateY(2px);box-shadow:none}
@@ -96,7 +96,7 @@ body.placing #cross{display:block}
   <h1>FedeMap</h1>
   <div id="hmWho" hidden><b>¿De quién es este móvil?</b><div><button data-who="Fico">Fico</button><button data-who="Susana">Susana</button><button data-who="Pol">Pol</button></div><small>Solo se pregunta una vez. Así todos veis los mismos favoritos y comentarios.</small></div>
   <p id="hmHi">¿Qué quieres hacer?</p>
-  <button id="hmDay" hidden></button>
+  <button id="hmDay"></button>
   <button class="hb" data-home="here"><i style="background:#1f7a4d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.300 7-12A7 7 0 0 0 5 9c0 5.700 7 12 7 12z"/><circle cx="12" cy="9" r="2.500" fill="currentColor"/></svg></i><span>Qué hay aquí<small id="hmHere">Buscando tu posición…</small></span></button>
   <button class="hb" data-home="ideas"><i style="background:#7c4dbe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="m16.500 7.500-3 6-6 3 3-6z"/></svg></i><span>No sé adónde ir<small>Ideas para hoy, con plan para los dos</small></span></button>
   <button class="hb" data-home="town"><i style="background:#2b6cb0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg></i><span>Buscar un pueblo<small>Dónde aparcar, qué ver y qué hay</small></span></button>
@@ -2075,14 +2075,15 @@ async function dayBird() {
 let dayRun = 0;
 async function renderDay() {
   const run = ++dayRun, el = $('hmDay'), at = me || data.center;
+  if (!el.innerHTML) el.innerHTML = '<small>Cargando el día…</small>';
   const [wx, bird] = await Promise.all([at ? getWx(at.lat, at.lng).catch(() => null) : null, dayBird().catch(() => null)]);
   if (run !== dayRun) return;
   const d = wx?.daily, sky = c => c >= 95 ? '⛈️' : c >= 71 && c <= 77 || c >= 85 && c <= 86 ? '🌨️' : c >= 51 ? '🌧️' : c >= 45 ? '🌫️' : c >= 2 ? '⛅' : '☀️';
-  el.hidden = !wx && !bird; if (el.hidden) return;
-  el.innerHTML = (d ? `<b>${sky(d.weather_code[0])} ${Math.round(wx.current.temperature_2m)}°, hoy hasta ${Math.round(d.temperature_2m_max[0])}°</b><small>Anochece a las ${d.sunset[0].slice(11, 16)}</small>` : '')
-    + (bird ? `<span>${esc(bird.name)}</span><small>Visto estos días en ${esc(bird.place)}</small>` : '');
+  // The band keeps its size from the start, so the buttons below never move under the finger
+  const date = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  el.innerHTML = (d ? `<b>${sky(d.weather_code[0])} ${Math.round(wx.current.temperature_2m)}°, hoy hasta ${Math.round(d.temperature_2m_max[0])}°</b><small>Anochece a las ${d.sunset[0].slice(11, 16)}</small>` : `<b>${date[0].toUpperCase() + date.slice(1)}</b>`)
+    + (bird ? `<span>${esc(bird.name)}</span><small>Visto estos días en ${esc(bird.place.length > 34 ? bird.place.slice(0, 32) + '…' : bird.place)}</small><img src="${esc(bird.img)}" alt="" onerror="this.onerror=null;this.src='${esc(bird.small)}'">` : '');
   el.dataset.bird = bird?.code || '';
-  if (bird) { const im = new Image(), set = u => { el.style.backgroundImage = `url("${u}")`; el.classList.add('ph'); }; im.onload = () => set(im.src); im.onerror = () => set(bird.small); im.src = bird.img; }
 }
 $('hmDay').addEventListener('click', ev => { const c = ev.currentTarget.dataset.bird; if (c) { hideHome(); showSpecies(c); } });
 function showHome() { closeCard(); closeQ(); $('sheet').classList.remove('open'); $('home').hidden = false; renderHome(); }
