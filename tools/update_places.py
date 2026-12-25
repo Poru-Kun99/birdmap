@@ -37,7 +37,7 @@ PLACES_QUERY = f"""[out:json][timeout:300][bbox:{BBOX}];
 );
 out center tags;"""
 KEEP = {"opening_hours", "website", "phone", "wheelchair", "description", "description:es", "description:ca",
-        "addr:street", "addr:housenumber", "addr:city", "produce", "fee"}
+        "addr:street", "addr:housenumber", "addr:city", "produce", "fee", "wikidata"}
 
 
 def place_kind(t):

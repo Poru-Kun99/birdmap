@@ -27,6 +27,10 @@ jobs:
         timeout-minutes: 60
         continue-on-error: true
         run: python3 tools/update_places.py
+      - name: Find the photos of towns and places
+        timeout-minutes: 20
+        continue-on-error: true
+        run: python3 tools/update_photos.py
       - name: Download road stops
         timeout-minutes: 40
         continue-on-error: true
