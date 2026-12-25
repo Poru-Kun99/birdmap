@@ -599,7 +599,7 @@ function locate(andSearch) {
   const fail = e => {
     const asked = !andSearch || pendingHere;   // they tapped something: explain it in full
     locating = false; locErr = e.code; pendingHere = false; renderHome();
-    if (andSearch) search(data.center || last); // refresh even without location
+    if (andSearch && searchSeq === seq0) search(data.center || last); // refresh even without location, unless they already chose a place
     if (e.code !== 1) status('El iPhone no encuentra tu posición ahora mismo. Prueba al aire libre o dentro de un momento.', 7000);
     else if (asked) { status(''); cardLoc(); }
   };
@@ -770,7 +770,8 @@ async function search(c, r, name = '') {
   LS.set('lastCenter', c);
   // A new search replaces any saved zone centred almost at the same place
   const z = { lat: c.lat, lng: c.lng, r: curR };
-  zones = zones.filter(a => distKm(a, c) > Math.min(a.r, z.r) * 0.3);
+  // (but a small search never throws away a bigger one around it)
+  zones = zones.filter(a => distKm(a, c) > Math.min(a.r, z.r) * 0.3 || a.r > z.r * 1.2);
   if (!cfg.key) { status('Falta la clave de eBird (ajustes)', 6000); }
   status('Cargando aves, rarezas y áreas de autocaravana…', 0);
   const errs = [];
@@ -867,7 +868,7 @@ function renderNear() {
   }
   let items = data.hotspots;
   items = items.map(e => ({ e, d: distKm(r, e) }));
-  if (sortMode === 'dist' || sortMode === 'van') items.sort((a, b) => a.d - b.d);
+  items = closeBy(items.sort((a, b) => a.d - b.d));
   if (sortMode === 'act') items.sort((a, b) => (activity[b.e.id]?.n ?? -1) - (activity[a.e.id]?.n ?? -1) || level(b.e) - level(a.e) || a.d - b.d);
   if (sortMode === 'spp') items.sort((a, b) => b.e.species - a.e.species);
   $('lNear').innerHTML = items.slice(0, 80).map(({ e, d }) => `<div class="row" data-open="${esc(e.id)}">${dotFor(e)}
@@ -1667,7 +1668,7 @@ const evNow = e => e.from <= today() && e.to >= today();
 function evLists() {
   if (favOnly) return [Object.values(mine.favs).filter(f => f.kind === 'event'), []];
   const [a, b] = whenRange(), r = ref(), day = e => e.from < a ? a : e.from, ok = events.filter(e => e.from <= b && e.to >= a);
-  return [ok.filter(inZones).sort((x, y) => day(x).localeCompare(day(y)) || distKm(r, x) - distKm(r, y)), ok.filter(e => !inZones(e)).sort((x, y) => distKm(r, x) - distKm(r, y)).slice(0, 15)];
+  return [closeBy(ok.filter(inZones).map(e => ({ e, d: distKm(r, e) })).sort((x, y) => x.d - y.d)).map(o => o.e).sort((x, y) => day(x).localeCompare(day(y)) || distKm(r, x) - distKm(r, y)), ok.filter(e => !inZones(e)).sort((x, y) => distKm(r, x) - distKm(r, y)).slice(0, 15)];
 }
 const evRow = e => { const n = parksOf(e)[0]; return `<div class="row" data-open="${esc(reg(e).id)}">${e.img ? `<span class="sth" data-w="1" style="background-image:url(&quot;${esc(e.img)}&quot;)"></span>` : dotEv(e)}
   <div class="t">${esc(e.name)}${evNow(e) ? `<span class="badge b-now">${e.from === e.to ? 'HOY' : 'AHORA'}</span>` : ''}${mine.favs[e.id] ? ' ★' : ''}
@@ -1703,10 +1704,12 @@ function drawEv() {
     L.marker([e.lat, e.lng], { icon, zIndexOffset: 400 }).on('click', () => openEnt(reg(e).id)).addTo(L_.ev);
   }
 }
+// Lists show what is around: places left from an old search far away only appear when there is nothing nearer
+const closeBy = rows => rows[0]?.d <= 40 ? rows.filter(o => o.d <= 40) : rows;
 function renderPoi() {
   const r = ref(), list = poiList();
   $('poiCats').innerHTML = [['all', ['Todo']], ...Object.entries(POI_GROUPS)].map(([k, [n]]) => `<button class="pill${poiCat === k ? ' on' : ''}" data-pg="${k}">${n}</button>`).join('');
-  $('lPoi').innerHTML = list.map(p => ({ p, d: distKm(r, p) })).sort((a, b) => (poiCat === 'market' ? !!isToday(b.p) - !!isToday(a.p) : 0) || a.d - b.d).slice(0, 100).map(o => placeRow(o.p, o.d)).join('')
+  $('lPoi').innerHTML = (l => favOnly ? l : closeBy(l))(list.map(p => ({ p, d: distKm(r, p) })).sort((a, b) => a.d - b.d)).sort((a, b) => (poiCat === 'market' ? !!isToday(b.p) - !!isToday(a.p) : 0) || a.d - b.d).slice(0, 100).map(o => placeRow(o.p, o.d)).join('')
     || '<p class="mut">No hay lugares de este tipo en la zona buscada. Aleja el mapa y pulsa «Buscar aquí».</p>';
 }
 function renderEv() {
@@ -1716,7 +1719,7 @@ function renderEv() {
   $('lEv').innerHTML = (here.map(evRow).join('') || '<p class="mut">No consta ningún evento en la zona buscada para estos días.</p>') + (far.length ? '<h3>Un poco más lejos</h3>' + far.map(evRow).join('') : '');
 }
 function renderVan() {
-  const r = ref(), byDist = a => a.map(e => ({ e, d: distKm(r, e) })).sort((a, b) => a.d - b.d);
+  const r = ref(), byDist = a => closeBy(a.map(e => ({ e, d: distKm(r, e) })).sort((a, b) => a.d - b.d));
   document.querySelectorAll('[data-vc]').forEach(b => b.classList.toggle('on', b.dataset.vc === vanCat));
   const row = ({ e, d }) => `<div class="row" data-open="${esc(e.id)}">${dotFor(e)}<div class="t">${esc(vanName(e))}${mine.favs[e.id] ? ' ★' : ''}<small>${esc(vanTags(e.tags).slice(0, 3).join(' · '))}</small>${comment(e.id)}</div><small>${fmtKm(d)}</small></div>`;
   const none = '<p class="mut">No consta ninguno en la zona buscada. Aleja el mapa y pulsa «Buscar aquí».</p>';
@@ -1881,10 +1884,12 @@ let towns = [];   // [name, lat, lng] of every municipality in Catalonia
 const nearestTown = p => towns.map(([name, lat, lng]) => ({ name, lat, lng, d: distKm(p, { lat, lng }) })).sort((a, b) => a.d - b.d)[0];
 const makeTown = (name, lat, lng, sub = '') => reg({ kind: 'town', id: `t:${lat.toFixed(4)},${lng.toFixed(4)}`, name, sub, lat, lng });
 const soon = e => e.from <= addDays(today(), 14) && e.to >= today();
+// Areas and campsites for the town card: all of Catalonia is in the phone, so it does not depend on what was searched
+const sleepPlaces = p => inCat(p) && catData ? catData.items.filter(i => ['van', 'camp'].includes(i.kind) && !['private', 'no'].includes(i.tags.access)) : data.vans.concat(data.camps || []);
 function cardTown(p) {
   const all = places.concat(markets), shops = near(p, all, 400).filter(o => o.d <= 1.5 && o.x.d !== 'village'), mk = shops.filter(o => o.x.days), rest = shops.filter(o => !o.x.days);
   const ev = near(p, events.filter(soon), 40).filter(o => o.d <= 3).sort((a, b) => a.x.from.localeCompare(b.x.from)), hs = near(p, data.hotspots, 3).filter(o => o.d <= 12);
-  const beds = near(p, data.vans.concat(data.camps || []), 2).filter(o => o.d <= 25), village = all.some(x => x.d === 'village' && distKm(x, p) < 1.2);
+  const beds = near(p, sleepPlaces(p), 2).filter(o => o.d <= 25), village = all.some(x => x.d === 'village' && distKm(x, p) < 1.2);
   // One of each kind first, so it is not a list of six bakeries
   const mix = [], used = {}; for (const o of rest) (used[o.x.g] = (used[o.x.g] || 0) + 1) <= 2 && mix.push(o);
   const plans = mk.sort((a, b) => !!isToday(b.x) - !!isToday(a.x)).map(o => placeRow(o.x, o.d)).join('') + ev.slice(0, 5).map(o => evRow(o.x)).join('');
@@ -1897,7 +1902,7 @@ function cardTown(p) {
     ${mix.length ? `${h('shop', 'Comprar', 'Para pasear y comprar')}${mix.slice(0, 5).map(o => placeRow(o.x, o.d)).join('')}${rest.length > 5 ? `<div class="btns"><button class="btn" data-seeall="poi">Ver los ${rest.length} en el mapa</button></div>` : ''}` : ''}
     ${dayBox(p).replace(/<h3>.*?<\/h3>/, () => h('day', 'Servicios', 'Para el día a día'))}
     ${h('birds', 'Aves', 'Para ver aves')}${hs.length ? hs.map(o => `<div class="row" data-open="${esc(o.x.id)}">${dotFor(o.x)}<div class="t">${esc(o.x.name)}<small>${esc(hotSub(o.x))}</small></div><small>${fmtKm(o.d)}</small></div>`).join('') : `<p class="mut">${p.busy ? 'Cargando…' : 'Ningún sitio a menos de 12 km.'}</p>`}
-    ${h('sleep', 'Dormir', 'Para dormir')}${beds.length ? beds.map(o => `<div class="row" data-open="${esc(o.x.id)}">${dotFor(o.x)}<div class="t">${esc(vanName(o.x))}${comment(o.x.id)}</div><small>${fmtKm(o.d)}</small></div>`).join('') : `<p class="mut">${p.busy ? 'Cargando…' : 'Ningún área ni camping a menos de 25 km.'}</p>`}
+    ${h('sleep', 'Dormir', 'Para dormir')}${beds.length ? beds.map(o => `<div class="row" data-open="${esc(reg(o.x).id)}">${dotFor(o.x)}<div class="t">${esc(vanName(o.x))}${comment(o.x.id)}</div><small>${fmtKm(o.d)}</small></div>`).join('') : `<p class="mut">${p.busy ? 'Cargando…' : 'No consta ningún área ni camping a menos de 25 km.'}</p>`}
     ${h('wx', 'Tiempo', 'El tiempo')}${wxBox(p)}${inCat(p) ? `<div class="btns"><button class="btn" data-trip="${esc(p.name)}">Guardar para ir sin cobertura</button></div>` : ''}${personal(p)}`;
   openCard(p.name, strip(p, true, inCat(p) ? townPhoto(p) : '') + body.replace('<!--jump-->', () => `<div class="jump">${jumps.map(([id, l]) => `<button class="pill" data-jump="${id}">${l}</button>`).join('')}</div>`), p);
 }
