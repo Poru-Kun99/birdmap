@@ -1738,7 +1738,7 @@ function drawQ() {
       <button data-q="ideas">${svg(G.compass)}<span>No sé adónde ir<small>Ideas para hoy cerca de aquí</small></span></button>`;
     h += rb.map(b => birdBtn(b[0], b[1], b[2], 'buscado hace poco')).join('') + rp.map(r => placeBtn(r[0], r[1], r[2], CLOCK)).join('');
   } else {
-    const B = birds ? findBirds(v) : [], T = spots ? findTowns(v, qMode === 'place' ? 6 : 3) : [];
+    const B = birds ? findBirds(v, qMode === 'bird' ? 25 : 8) : [], T = spots ? findTowns(v, qMode === 'place' ? 6 : 3) : [];
     if (B.length) h += (B[0].s === 5 ? '<h4>¿Querías decir…?</h4>' : '<h4>Pájaros</h4>') + B.map(o => birdBtn(o.x[0], o.x[1], o.x[2], o.near ? 'visto cerca hace poco' : o.x[3] && squash(o.x[3]) !== squash(o.x[1]) ? o.x[3] : o.x[2])).join('');
     else if (qMode === 'bird') h += `<p>No encuentro ningún pájaro que se llame así en Catalunya. Prueba con una parte del nombre.</p>`;
     if (T.length) h += '<h4>Pueblos</h4>' + T.map(o => placeBtn(...o.x, PIN)).join('');
