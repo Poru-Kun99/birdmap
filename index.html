@@ -96,7 +96,7 @@ body.placing #cross{display:block}
   <h1>FedeMap</h1>
   <div id="hmWho" hidden><b>¿De quién es este móvil?</b><div><button data-who="Fico">Fico</button><button data-who="Susana">Susana</button><button data-who="Pol">Pol</button></div><small>Solo se pregunta una vez. Así todos veis los mismos favoritos y comentarios.</small></div>
   <p id="hmHi">¿Qué quieres hacer?</p>
-  <button id="hmDay"></button>
+  <button id="hmDay" aria-label="Hoy"></button>
   <button class="hb" data-home="here"><i style="background:#1f7a4d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.300 7-12A7 7 0 0 0 5 9c0 5.700 7 12 7 12z"/><circle cx="12" cy="9" r="2.500" fill="currentColor"/></svg></i><span>Qué hay aquí<small id="hmHere">Buscando tu posición…</small></span></button>
   <button class="hb" data-home="ideas"><i style="background:#7c4dbe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="m16.500 7.500-3 6-6 3 3-6z"/></svg></i><span>No sé adónde ir<small>Ideas para hoy, con plan para los dos</small></span></button>
   <button class="hb" data-home="town"><i style="background:#2b6cb0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg></i><span>Buscar un pueblo<small>Dónde aparcar, qué ver y qué hay</small></span></button>
@@ -2075,9 +2075,13 @@ async function dayBird() {
 let dayRun = 0;
 async function renderDay() {
   const run = ++dayRun, el = $('hmDay'), at = me || data.center;
-  if (!el.innerHTML) el.innerHTML = '<small>Cargando el día…</small>';
-  const [wx, bird] = await Promise.all([at ? getWx(at.lat, at.lng).catch(() => null) : null, dayBird().catch(() => null)]);
-  if (run !== dayRun) return;
+  // Each half shows as soon as it is ready: a slow weather service does not hold back the bird
+  let wx = null, bird = LS.get('dayBird', null); if (bird?.day !== today()) bird = null;
+  const draw = () => { if (run === dayRun) drawDay(el, wx, bird); };
+  if (bird || !at) draw();
+  await Promise.all([at && getWx(at.lat, at.lng).then(x => { wx = x; draw(); }, () => draw()), dayBird().then(x => { if (x && x.day === today() && x.code !== bird?.code) { bird = x; draw(); } }, () => {})]);
+}
+function drawDay(el, wx, bird) {
   const d = wx?.daily, sky = c => c >= 95 ? '⛈️' : c >= 71 && c <= 77 || c >= 85 && c <= 86 ? '🌨️' : c >= 51 ? '🌧️' : c >= 45 ? '🌫️' : c >= 2 ? '⛅' : '☀️';
   // The band keeps its size from the start, so the buttons below never move under the finger
   const date = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
