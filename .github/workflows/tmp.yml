@@ -1,0 +1,16 @@
+name: tmp cors
+on: {push: {branches: [tmp-cors]}}
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -s -D h -o b -H 'Origin: https://poru-kun99.github.io' https://www.gencat.cat/transit/opendata/incidenciesGML.xml; sed 's/^/OUT /' h; ls -la b | sed 's/^/OUT /'
+          python3 - <<'P'
+          import re,collections
+          s=open('b',encoding='utf-8',errors='replace').read()
+          r=[dict(re.findall(r'<cite:(\w+)>([^<]*)</cite',m)) for m in s.split('<gml:featureMember>')[1:]]
+          print('OUT',len(r)); g=lambda k:collections.Counter(x.get(k) for x in r)
+          for k in ('tipus','descripcio_tipus','nivell','descripcio','causa','sentit'): print('OUT',k,g(k).most_common(25))
+          print('OUT',collections.Counter((x.get('nivell'),x.get('descripcio')) for x in r).most_common(30))
+          P
