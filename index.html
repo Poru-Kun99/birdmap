@@ -148,9 +148,10 @@ body.placing #cross{display:block}
 .dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none}
 .dot svg{width:62%;height:62%}
 .tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0}
-.pill{border:1px solid var(--line);background:var(--bg2);border-radius:16px;padding:6px 12px;font-size:.85rem;font-weight:600;cursor:pointer}
+.pill{border:1px solid var(--line);background:var(--bg2);border-radius:16px;padding:6px 13px;font-size:.88rem;font-weight:600;min-height:44px;border-radius:22px;cursor:pointer}
+.pane .tools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -10px;padding:6px 10px}.pane .tools::-webkit-scrollbar{display:none}.pane .tools .pill{flex:none}
 .pill.on{background:var(--acc);border-color:var(--acc);color:#fff}
-.sth>svg{display:block;width:60%;height:60%;margin:20% auto}.sth.ok>svg{display:none}.dot.lg{width:46px;height:46px;border-radius:10px}
+.sth>svg{display:block;width:60%;height:60%;margin:20% auto}.sth.ok>svg{display:none}.dot.lg{width:46px;height:46px;border-radius:10px}.dot.lg.xl,.row .sth.xl{width:84px;height:84px;border-radius:14px}.pin{display:block;width:34px;height:44px;filter:drop-shadow(0 2px 3px #0007)}
 .sth{width:46px;height:46px;border-radius:10px;flex:none;background:var(--bg2) center/cover no-repeat;cursor:pointer}
 .tick{border:2px solid var(--line);border-radius:50%;width:30px;height:30px;background:none;flex:none;font-weight:900;color:#fff;cursor:pointer}
 .tick.on{background:var(--acc);border-color:var(--acc)}
@@ -170,7 +171,7 @@ body.placing #cross{display:block}
   <div class="sub" id="seeSub" hidden><button class="pill on" data-see="poi">Lugares</button><button class="pill" data-see="ev">Eventos <span id="tEv"></span></button></div>
   <div class="sub" id="birdSub"><button class="pill on" data-sub="near">Sitios</button><button class="pill" data-sub="rare">Rarezas <span id="tRare"></span></button><button class="pill" data-sub="spp">Especies <span id="tSpp"></span></button></div>
   <div id="refLine"></div>
-  <div class="pane" id="p-poi"><button class="btn pri" id="ideasBtn" style="width:100%;justify-content:center;margin:4px 0">No sé adónde ir: ver ideas</button><div class="tools" id="poiCats"></div><div id="lPoi"></div></div>
+  <div class="pane" id="p-poi"><div class="tools"><button class="pill" id="ideasBtn" style="border-color:var(--acc);color:var(--acc)">Ideas para hoy</button><span id="poiCats" style="display:contents"></span></div><div id="lPoi"></div></div>
   <div class="pane" id="p-ev"><div class="tools"><button class="pill" data-when="today">Hoy</button><button class="pill" data-when="weekend">Fin de semana</button><button class="pill" data-when="week">7 días</button><button class="pill" data-when="month">30 días</button></div><div id="lEv"></div></div>
   <div class="pane" id="p-van"><div class="tools"><button class="pill" data-vc="sleep">Dormir</button><button class="pill" data-vc="road">Gasolina y descanso</button><button class="pill" data-vc="dump">Vaciado</button></div><div id="lVan"></div></div>
   <div class="pane on" id="p-near">
@@ -196,8 +197,8 @@ body.placing #cross{display:block}
 #cardBack{border:0;background:var(--bg2);border-radius:50%;width:44px;height:44px;margin:-6px 0 0 -2px;flex:none;display:grid;place-items:center;cursor:pointer}#cardBack[hidden]{display:none}#cardBack svg{width:22px;height:22px}
 #cardHead{position:relative;touch-action:none}#cardHead::before{content:'';position:absolute;top:5px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--line)}
 #cardBody{overflow-y:auto;overscroll-behavior:contain;padding:0 14px 16px;font-size:1.02rem}
-.jump{position:sticky;top:0;z-index:2;display:flex;gap:6px;overflow-x:auto;background:var(--bg);margin:0 -14px;padding:8px 14px;scrollbar-width:none}.jump::-webkit-scrollbar{display:none}.jump button{flex:none;min-height:40px}#cardBody h3{scroll-margin-top:58px}
-.day{display:grid;grid-template-columns:repeat(auto-fit,minmax(3.7rem,1fr));gap:6px;margin:8px 0}.day button{border:0;background:var(--bg2);color:var(--ink);border-radius:12px;padding:8px 2px;min-height:76px;font-size:.74rem;font-weight:700;cursor:pointer}.day b{display:block;font-size:1.35rem;line-height:1.2}.day small{display:block;font-weight:400;color:var(--mut)}
+.jump{position:sticky;top:0;z-index:2;display:flex;gap:6px;overflow-x:auto;background:var(--bg);margin:0 -14px;padding:8px 14px;scrollbar-width:none}.jump::-webkit-scrollbar{display:none}.jump button{flex:none}#cardBody h3{scroll-margin-top:58px}
+.day{display:grid;grid-template-columns:repeat(auto-fit,minmax(3.7rem,1fr));gap:6px;margin:8px 0}.day button{border:0;background:var(--bg2);color:var(--ink);border-radius:12px;padding:8px 2px;min-height:76px;font-size:.74rem;font-weight:700;cursor:pointer}.day b{display:block;font-size:1.35rem;line-height:1.2}.day small{display:block;font-size:.75rem;font-weight:400;color:var(--mut)}.day small.oh{font-weight:700}
 .alerts{display:flex;flex-direction:column}.alerts>:has(.warn.red){order:-1}
 .alsum{width:100%;border:0;border-radius:12px;min-height:44px;padding:8px 12px;margin:8px 0;text-align:left;font-weight:700;font-size:.95rem;background:light-dark(#fff2cc,#3a2f0c);color:light-dark(#5c4300,#f5dc97);cursor:pointer}.alsum[hidden],.alerts.fold .warn:not(.red){display:none}
 #cardBody p{margin:6px 0}
@@ -211,7 +212,8 @@ body.placing #cross{display:block}
 .btn.on{background:var(--gold);color:#222}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.tags span{background:var(--bg2);border-radius:8px;padding:3px 8px;font-size:.85rem}
 .wx{background:var(--bg2);border-radius:12px;padding:10px;margin:8px 0;font-size:.92rem}
-.wx .d{display:flex;gap:12px;flex-wrap:wrap}
+.wx .d{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0;text-align:center}.wx .d>div{background:var(--bg);border-radius:10px;padding:8px 2px}.wx .d b,.wx .d i,.wx .d strong,.wx .d span{display:block;font-style:normal}.wx .d i{font-size:1.7rem;line-height:1.3}.wx .d strong{font-size:1.3rem}.wx .d span{font-size:.8rem;color:var(--mut);line-height:1.45}
+.row small.oh,small.oh{display:block;font-weight:700;color:light-dark(#b3261e,#ff9c94)}.row small.oh.on,small.oh.on{color:light-dark(#176c3c,#7fdca4)}.row small.oh.un,small.oh.un{color:light-dark(#8a5300,#f3c26b)}small.oh.big{font-size:1rem;margin:6px 0}
 h3{font-size:1rem;margin:14px 0 4px}
 .strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:2px -14px 10px;padding:0 14px}
 .strip>.ph,.strip>.aer{flex:none;cursor:pointer;width:80%;max-width:340px;height:180px;border-radius:14px;overflow:hidden;position:relative;scroll-snap-align:start;background:var(--bg2)}
@@ -536,7 +538,9 @@ let curR = cfg.radius;
 // Put a place in the middle of the visible part of the map, not behind the sheet
 function centerOn(ll, zoom) {
   map.setView(ll, zoom ?? map.getZoom(), { animate: false });
-  map.panBy(map.getSize().divideBy(2).subtract(viewPoint()), { animate: false });
+  const v = viewPoint(), card = $('card');
+  if (card.classList.contains('open')) v.y = Math.max(50, Math.min(v.y, (innerHeight - card.offsetHeight - $('map').getBoundingClientRect().top) / 2 + 12));   // above the open card
+  map.panBy(map.getSize().divideBy(2).subtract(v), { animate: false });
 }
 // Preview of what "Buscar aquí" will search: blue dashed circle with its size in km
 const preview = L.layerGroup().addTo(map);
@@ -600,7 +604,8 @@ function locate(andSearch) {
     const asked = !andSearch || pendingHere;   // they tapped something: explain it in full
     locating = false; locErr = e.code; pendingHere = false; renderHome();
     if (andSearch && searchSeq === seq0) search(data.center || last); // refresh even without location, unless they already chose a place
-    if (e.code !== 1) status('El iPhone no encuentra tu posición ahora mismo. Prueba al aire libre o dentro de un momento.', 7000);
+    if (!asked && searchSeq !== seq0) { if ($('status').textContent.startsWith('Buscando tu')) status(''); }   // they are already looking at a town
+    else if (e.code !== 1) status('El iPhone no encuentra tu posición ahora mismo. Prueba al aire libre o dentro de un momento.', 7000);
     else if (asked) { status(''); cardLoc(); }
   };
   // Precise first; if it takes too long (indoors), an approximate position is enough
@@ -850,8 +855,9 @@ const dotFor = e => e.kind === 'stop' ? dotStop(e) : e.kind === 'town' ? dotTown
   : `<span class="dot" style="background:#1f7a4d">${svg(G.flag)}</span>`;
 let sortMode = 'dist';
 function hotSub(h) {
-  const a = activity[h.id];
-  return [a ? `${a.n} especies últimos ${cfg.back} días` : `${h.species} especies en total`, `visitado ${fmtAgo(h.lastObs)}`].join(' · ');
+  const a = activity[h.id], n = daysAgo(h.lastObs), all = `${h.species} ${h.species === 1 ? 'especie' : 'especies'} en total`;
+  const when = n >= 9999 ? '' : 'última visita ' + (n < 60 ? fmtAgo(h.lastObs) : n < 365 ? `hace ${Math.round(n / 30)} meses` : 'hace más de un año');
+  return [a?.n ? `${a.n} ${a.n === 1 ? 'especie' : 'especies'} en ${cfg.back} días` : all, when].filter(Boolean).join(' · ');
 }
 function renderNear() {
   refLine();
@@ -925,6 +931,7 @@ function backCard() {
   cardStep = true;
   try { if (c.id && ents[c.id]) openEnt(c.id); else openCard(c.title, c.html); } finally { cardStep = false; }
   $('cardBody').scrollTop = c.y;
+  if (cardEnt?.lat) centerOn([cardEnt.lat, cardEnt.lng], cardEnt.kind === 'town' ? 13 : undefined);   // the map goes back too
 }
 function openCard(title, html, ent = null) {
   pushCard(title, ent); $('cardBack').hidden = !cardStack.length; $('card').style.cssText = '';
@@ -986,6 +993,12 @@ function vanTags(t = {}) {
   if (t.wheelchair) out.push('Silla de ruedas: ' + ({ yes: 'sí', no: 'no', limited: 'limitado' }[t.wheelchair] || t.wheelchair));
   if (t.access && t.access !== 'yes') out.push('Acceso: ' + t.access);
   return out;
+}
+// One line for the lists: what is known about price, water, power and dumping
+function vanLine(e) {
+  const t = e.tags || {}, y = v => v !== undefined && v !== 'no';
+  const known = [t.fee === 'no' ? 'gratis' : t.fee === 'yes' || t.charge ? 'de pago' : '', y(t.drinking_water ?? t.water_point) && 'agua', y(t.power_supply) && 'luz', (y(t.sanitary_dump_station) || t.amenity === 'sanitary_dump_station') && 'vaciado', t.capacity && t.capacity + ' plazas', t.maxstay && 'máx. ' + t.maxstay.replace(/hours?/, 'horas').replace(/days?/, 'días')].filter(Boolean);
+  return [e.kind === 'camp' ? 'Camping' : '', ...known].filter(Boolean).join(' · ').replace(/^./, c => c.toUpperCase()) || 'Sin datos de servicios';
 }
 // Services at a glance (park4night style): highlighted = available, crossed out = not available; unknown ones are not shown
 function services(t = {}) {
@@ -1173,6 +1186,7 @@ function weatherWarn(d) {
   if (storm.length) out.push(`<b>⛈️ ${say(storm)} puede haber tormenta.</b>`);
   return out.length ? `<div class="warn${red ? ' red' : ''}" data-al="tiempo">${out.map(x => `<div>${x}</div>`).join('')}</div>` : '';
 }
+const sky = c => c >= 95 ? '⛈️' : c >= 71 && c <= 77 || c >= 85 && c <= 86 ? '🌨️' : c >= 51 ? '🌧️' : c >= 45 ? '🌫️' : c >= 2 ? '⛅' : '☀️';
 async function getWx(lat, lng) {
   const k = lat.toFixed(2) + ',' + lng.toFixed(2);
   if (!wxCache[k] || Date.now() - wxCache[k].t > 18e5) {
@@ -1186,8 +1200,8 @@ async function loadWeather(el) {
   try {
     const { current: c, daily: d } = await getWx(lat, lng), hm = s => s.slice(11, 16), day = ['Hoy', 'Mañana', 'Pasado'];
     el.innerHTML = `<b>Ahora ${Math.round(c.temperature_2m)}° · viento ${Math.round(c.wind_speed_10m)} km/h ${compass(c.wind_direction_10m)}</b>
-      <div class="d">${d.time.map((_, i) => `<span>${day[i]}: ${Math.round(d.temperature_2m_min[i])}–${Math.round(d.temperature_2m_max[i])}° · lluvia ${d.precipitation_probability_max[i] ?? '–'}% · viento ${Math.round(d.wind_speed_10m_max[i])}, rachas ${Math.round(d.wind_gusts_10m_max[i])} · sol ${hm(d.sunrise[i])}–${hm(d.sunset[i])}</span>`).join('')}</div>
-      <span class="mut">Lo mejor para ver aves: la primera hora después de amanecer (${hm(d.sunrise[0])}) y la última antes de anochecer (${hm(d.sunset[0])}).</span>`;
+      <div class="d">${d.time.map((_, i) => `<div><b>${day[i]}</b><i>${sky(d.weather_code[i])}</i><strong>${Math.round(d.temperature_2m_max[i])}°</strong><span>mín. ${Math.round(d.temperature_2m_min[i])}°</span><span>lluvia ${d.precipitation_probability_max[i] ?? '–'} %</span><span>rachas ${Math.round(d.wind_gusts_10m_max[i])} km/h</span></div>`).join('')}</div>
+      <span class="mut">Amanece a las ${hm(d.sunrise[0])} y anochece a las ${hm(d.sunset[0])}: las mejores horas para ver aves.</span>`;
     const w = $('cardBody').querySelector('[data-wxw]'); if (w && $('cardBody').contains(el)) { w.innerHTML = weatherWarn(d); foldAlerts(w.closest('.alerts')); }
   } catch { el.textContent = 'No se pudo cargar el tiempo.'; }
 }
@@ -1207,7 +1221,7 @@ const BAD_PHOTO = /\b(ISS\d+|view of earth|map|mapa|plano|logo|escut|coat of arm
 async function placePhotos(p) {
   const k = p.lat.toFixed(4) + ',' + p.lng.toFixed(4);
   if (!photoCache[k]) {
-    const u = `https://commons.wikimedia.org/w/api.php?action=query&generator=geosearch&ggscoord=${p.lat}|${p.lng}&ggsradius=400&ggsnamespace=6&ggslimit=20&prop=imageinfo&iiprop=url|extmetadata|mime|size&iiurlwidth=640&format=json&origin=*`;
+    const u = `https://commons.wikimedia.org/w/api.php?action=query&generator=geosearch&ggscoord=${p.lat}|${p.lng}&ggsradius=400&ggsnamespace=6&ggslimit=20&prop=imageinfo&iiprop=url|extmetadata|mime|size&iiurlwidth=500&format=json&origin=*`;
     const j = await (await fetch(u)).json();
     photoCache[k] = Object.values(j.query?.pages || {})
       .filter(x => /image\/(jpeg|png|webp)/.test(x.imageinfo?.[0]?.mime || '') && !BAD_PHOTO.test(x.title))
@@ -1219,6 +1233,8 @@ async function placePhotos(p) {
 }
 // The photo Wikidata links to each town and place (data/photos.json, tools/update_photos.py)
 let photos = { towns: {}, places: {} };
+// Only the sizes Wikimedia serves (250, 500, 960, 1280...): it answers 429 to any other width
+let photosReady = null;
 const commons = (file, w) => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=${w}`;
 const townPhoto = p => { const t = photos.towns[slug(p.name)]; if (t || !towns.length) return t; const n = nearestTown(p); return n.d < .6 ? photos.towns[slug(n.name)] : ''; };
 async function commonsCredit(file) {
@@ -1228,10 +1244,11 @@ async function commonsCredit(file) {
 async function loadStrip(el) {
   const [lat, lng] = el.dataset.strip.split(',').map(Number);
   try {
-    const file = el.dataset.hero, cap = x => `Foto: ${esc((x.by || 'Wikimedia Commons').slice(0, 40))}${x.lic ? ' · ' + esc(x.lic) : ''}`, fig = (x, i) => `<div class="ph" data-lb="${i}"><img src="${esc(x.src)}" alt="" loading="lazy"><span>${cap(x)}</span></div>`;
+    if (el.dataset.town) await Promise.resolve(photosReady).catch(() => {});
+    const file = el.dataset.town ? townPhoto({ lat, lng, name: el.dataset.town }) : el.dataset.hero, cap = x => `Foto: ${esc((x.by || 'Wikimedia Commons').slice(0, 40))}${x.lic ? ' · ' + esc(x.lic) : ''}`, fig = (x, i) => `<div class="ph" data-lb="${i}"><img src="${esc(x.src)}" alt="" loading="lazy"><span>${cap(x)}</span></div>`;
     let first = [];
     if (file) {
-      first = [{ src: commons(file, 800), big: commons(file, 1280), by: '', lic: '' }]; el.__ph = first;
+      first = [{ src: commons(file, 960), big: commons(file, 1280), by: '', lic: '' }]; el.__ph = first;
       el.insertAdjacentHTML('afterbegin', fig(first[0], 0)); el.scrollLeft = 0;
       const shot = el.firstElementChild; shot.firstElementChild.onerror = () => shot.remove();
       commonsCredit(file).then(c => { Object.assign(first[0], c); shot.querySelector('span').innerHTML = cap(first[0]); }).catch(() => {});
@@ -1240,10 +1257,11 @@ async function loadStrip(el) {
     el.__ph = first.concat(more);
     const html = more.map((x, i) => fig(x, i + n)).join('');
     // Towns and nature: photos first and the aerial view last. Car parks and areas: the aerial view is what helps
-    if (el.classList.contains('hero')) { el.querySelector('.aer').insertAdjacentHTML('beforebegin', html); el.scrollLeft = 0; } else el.insertAdjacentHTML('beforeend', html);
+    // A town without its own photo starts with the aerial view: what is taken nearby can be anything
+    if (el.classList.contains('hero') && (first.length || !el.dataset.town)) { el.querySelector('.aer').insertAdjacentHTML('beforebegin', html); el.scrollLeft = 0; } else el.insertAdjacentHTML('beforeend', html);
   } catch {}
 }
-const strip = (p, hero, file) => `<div class="strip${hero ? ' hero' : ''}" data-phs data-strip="${p.lat},${p.lng}"${file ? ` data-hero="${esc(file)}"` : ''}>${aerial(p)}</div>`;
+const strip = (p, hero, file) => `<div class="strip${hero ? ' hero' : ''}" data-phs data-strip="${p.lat},${p.lng}"${file ? ` data-hero="${esc(file)}"` : ''}${p.kind === 'town' && inCat(p) ? ` data-town="${esc(p.name)}"` : ''}>${aerial(p)}</div>`;
 
 // Full-screen photo viewer: swipe between photos, credit and link to the original
 function openLightbox(ph, i) {
@@ -1310,7 +1328,7 @@ const thumbIO = new IntersectionObserver(es => es.forEach(e => {
   if (!e.isIntersecting) return;
   const el = e.target, f = el.dataset.file; thumbIO.unobserve(el);
   if (!f) { thumbQ.push(el); return pumpThumbs(); }
-  const im = new Image(); im.onload = () => { el.dataset.by = 'Wikimedia Commons'; setThumb(el, { s: im.src, b: commons(f, 1280) }); }; im.src = commons(f, 160);
+  const im = new Image(); im.onload = () => { el.dataset.by = 'Wikimedia Commons'; setThumb(el, { s: im.src, b: commons(f, 1280) }); }; im.src = commons(f, 250);
 }), { rootMargin: '300px' });
 new MutationObserver(() => document.querySelectorAll('.sth:not([data-w])').forEach(el => {
   el.dataset.w = 1;
@@ -1468,7 +1486,53 @@ function parseDays(s) {
   return [...out].sort();
 }
 const daysText = d => d.length > 6 ? 'días de toda la semana' : d.length > 1 ? d.slice(0, -1).map(i => DAY_ES[i]).join(', ') + ' y ' + DAY_ES[d.at(-1)] : DAY_ES[d[0]] || '';
-const isToday = p => p.days?.includes(weekDay());
+const isToday = p => p.days?.includes(weekDay()) && !holiday();
+// Next market day, leaving out public holidays (many markets move or are not held)
+function nextMarket(p) {
+  for (let n = 1; n < 15; n++) { const d = new Date(); d.setDate(d.getDate() + n); if (p.days.includes((d.getDay() + 6) % 7) && !holiday(d)) return n === 1 ? 'mañana' : 'próximo, el ' + d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }); }
+  return '';
+}
+// Public holidays of all Catalonia (local ones are not known)
+function holiday(d = new Date()) {
+  const k = (d.getMonth() + 1) * 100 + d.getDate(), y = d.getFullYear();
+  if ([101, 106, 501, 624, 815, 911, 1012, 1101, 1206, 1208, 1225, 1226].includes(k)) return true;
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
+  const easter = new Date(y, Math.floor(n / 31) - 1, n % 31 + 1), diff = Math.round((new Date(y, d.getMonth(), d.getDate()) - easter) / 864e5);
+  return diff === -2 || diff === 1;
+}
+// Opening hours of one day in minutes, from the simple weekly rules of OpenStreetMap. Null when anything is not understood: then nothing is said
+const OH_DAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+function parseHours(s) {
+  if (/^24\/7$/.test(s.trim())) return { always: true };
+  const week = Array(7).fill(null).map(() => []); let ph = null;
+  for (const rule of s.split(';').map(x => x.trim()).filter(Boolean)) {
+    const m = rule.match(/^((?:(?:Mo|Tu|We|Th|Fr|Sa|Su|PH)(?:\s*-\s*(?:Mo|Tu|We|Th|Fr|Sa|Su))?)(?:\s*,\s*(?:Mo|Tu|We|Th|Fr|Sa|Su|PH)(?:\s*-\s*(?:Mo|Tu|We|Th|Fr|Sa|Su))?)*)?\s*:?\s*(off|closed|\d{1,2}:\d\d\s*-\s*\d{1,2}:\d\d(?:\s*,\s*\d{1,2}:\d\d\s*-\s*\d{1,2}:\d\d)*)$/);
+    if (!m) return null;
+    const spans = /^\d/.test(m[2]) ? m[2].split(',').map(x => { const [a, b] = x.split('-').map(t => { const [h, i] = t.trim().split(':'); return h * 60 + +i; }); return [a, b <= a ? b + 1440 : b]; }) : [];
+    for (const part of (m[1] || 'Mo-Su').split(',').map(x => x.replace(/\s/g, ''))) {
+      if (part === 'PH') { ph = spans; continue; }
+      const [a, b] = part.split('-').map(x => OH_DAYS.indexOf(x));
+      for (let i = a; ; i = (i + 1) % 7) { week[i] = spans; if (i === (b ?? a)) break; }
+    }
+  }
+  if (week.every(d => d[0]?.[0] === 0 && d[0][1] >= 1439)) return { always: true };
+  return { week, ph };
+}
+// { open, text } or null when the hours are missing or unclear
+function openNow(s, now = new Date()) {
+  const o = s && parseHours(s); if (!o) return null;
+  if (o.always) return { open: true, text: 'Abierto 24 horas' };
+  const hm = t => `${Math.floor(t / 60) % 24}:${String(t % 60).padStart(2, '0')}`, at = n => { const d = new Date(now); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
+  const spans = n => { const d = at(n); const w = o.week[(d.getDay() + 6) % 7]; return holiday(d) ? o.ph || (w.length ? null : w) : w; }, min = now.getHours() * 60 + now.getMinutes();
+  const late = (spans(-1) || []).find(([, b]) => b - 1440 > min); if (late) return { open: true, text: `Abierto · cierra a las ${hm(late[1])}` };
+  const t = spans(0); if (!t) return { open: false, unsure: true, text: 'Hoy es festivo: puede estar cerrado' };
+  const cur = t.find(([a, b]) => a <= min && min < b); if (cur) return { open: true, text: cur[1] - cur[0] >= 1439 ? 'Abierto 24 horas' : `Abierto · cierra a las ${hm(cur[1])}` };
+  const next = t.filter(([a]) => a > min).sort((a, b) => a[0] - b[0])[0]; if (next) return { open: false, text: `Cerrado · abre a las ${hm(next[0])}` };
+  for (let n = 1; n < 8; n++) { const x = spans(n); if (x?.length) return { open: false, text: `Cerrado · abre ${n === 1 ? 'mañana' : 'el ' + DAY_ES[(at(n).getDay() + 6) % 7].replace(/([dg]o)s$/, '$1')} a las ${hm(Math.min(...x.map(y => y[0])))}` }; }
+  return { open: false, text: 'Cerrado' };
+}
+const openTag = (s, big) => { const o = openNow(s); return o ? `<small class="oh${o.open ? ' on' : o.unsure ? ' un' : ''}${big ? ' big' : ''}">${o.text}</small>` : ''; };
 const hoursEs = s => s.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH|off|closed)\b/g, m => ({ Mo: 'Lu', Tu: 'Ma', We: 'Mi', Th: 'Ju', Fr: 'Vi', Sa: 'Sá', Su: 'Do', PH: 'festivos', off: 'cerrado', closed: 'cerrado' }[m]));
 const dotPoi = e => `<span class="dot" style="background:${POI_COL}">${svg(poiGlyph(e))}</span>`;
 const dotEv = e => `<span class="dot" style="background:${EV_COL};border-radius:8px">${svg(e.src === 'nature' ? G.leaf : G.cal)}</span>`;
@@ -1512,6 +1576,7 @@ function goBtns(p) {
 }
 function showParks(p) {
   L_.park.clearLayers();
+  if (p?.lat && p.kind !== 'town') L.marker([p.lat, p.lng], { icon: L.divIcon({ className: '', iconSize: [34, 44], iconAnchor: [17, 43], html: '<svg class="pin" viewBox="0 0 34 44"><path d="M17 43C11 32 2 26 2 16a15 15 0 0 1 30 0c0 10-9 16-15 27z" fill="#d93025" stroke="#fff" stroke-width="2.5"/><circle cx="17" cy="16" r="5.500" fill="#fff"/></svg>' }), zIndexOffset: 2000, interactive: false }).addTo(L_.park);
   if (!p || ['van', 'camp', 'dump', 'park', 'stop'].includes(p.kind) || p.type === 'van') return;
   for (const { e } of parksOf(p)) if (e.kind !== 'van') L.marker([e.lat, e.lng], { icon: mkIcon(e.g === 1 ? '#c27803' : '#1e7d46', G.p, 28, { sq: true }), zIndexOffset: 700 }).on('click', () => openEnt(reg(e).id)).addTo(L_.park);
 }
@@ -1527,12 +1592,12 @@ let dayServices = [];
 const SVC = { s: ['🛒', 'Supermercado', 8, 'Súper'], f: ['💊', 'Farmacia', 10], m: ['🩺', 'Centro médico', 15, 'Médico'], h: ['🏥', 'Hospital', 40], l: ['🧺', 'Lavandería', 20] };
 function dayBox(p) {
   const rows = Object.entries(SVC).map(([k, v]) => near(p, dayServices.filter(s => s.d === k && Math.abs(s.lat - p.lat) < .4), 1).find(o => o.d <= v[2])).filter(Boolean);
-  return rows.length ? `<h3>Para el día a día</h3><div class="day">${rows.map(({ x: s, d }) => `<button data-open="${esc(reg(s).id)}" aria-label="${esc(SVC[s.d][1] + ' ' + s.name)}"><b>${SVC[s.d][0]}</b>${SVC[s.d][3] || SVC[s.d][1]}<small>${fmtKm(d)}</small></button>`).join('')}</div>` : '';
+  return rows.length ? `<h3>Para el día a día</h3><div class="day">${rows.map(({ x: s, d }) => `<button data-open="${esc(reg(s).id)}" aria-label="${esc(SVC[s.d][1] + ' ' + s.name)}"><b>${SVC[s.d][0]}</b>${SVC[s.d][3] || SVC[s.d][1]}<small>${fmtKm(d)}</small>${(o => o && !o.unsure ? `<small class="oh${o.open ? ' on' : ''}">${o.open ? 'Abierto' : 'Cerrado'}</small>` : '')(openNow(s.hours))}</button>`).join('')}</div>` : '';
 }
 function cardSvc(s) {
   const label = SVC[s.d][1], name = s.name || label;
   openCard(name, `<p class="mut">${SVC[s.d][0]} ${label}${me ? ' · ' + fromMe(s) : ''}</p>
-    ${s.hours ? `<p><b>Horario:</b> ${esc(s.hours === '24/7' ? 'abierto las 24 horas' : hoursEs(s.hours))}</p>` : ''}${s.d === 'f' ? '<p class="mut">De noche y en festivos solo abre la que está de guardia. ' + (s.phone ? 'Llama antes de ir.' : 'El cartel de la puerta dice cuál es.') + '</p>' : ''}
+    ${openTag(s.hours, 1)}${s.hours ? `<p><b>Horario:</b> ${esc(s.hours === '24/7' ? 'abierto las 24 horas' : hoursEs(s.hours))}</p>` : ''}${s.d === 'f' ? '<p class="mut">De noche y en festivos solo abre la que está de guardia. ' + (s.phone ? 'Llama antes de ir.' : 'El cartel de la puerta dice cuál es.') + '</p>' : ''}
     <div class="btns"><a class="btn pri" href="${carLink(s, name)}">Cómo llegar</a>${callBtn(s.phone)}<a class="btn" href="${googleReviews(s, name)}">${s.hours ? 'Ver en Google' : 'Ver horario en Google'}</a></div>
     ${parkBox(s)}`, s);
 }
@@ -1540,10 +1605,10 @@ function cardSvc(s) {
 // ---- Cards for places
 const poiPic = p => { const f = photos.places[p.id.slice(2)]; return f ? `<span class="sth" data-file="${esc(f)}" style="background-color:${POI_COL}">${svg(poiGlyph(p))}</span>` : dotPoi(p).replace('class="dot"', 'class="dot lg"'); };
 const placeRow = (p, d) => `<div class="row" data-open="${esc(reg(p).id)}">${poiPic(p)}<div class="t">${esc(p.name)}${isToday(p) ? '<span class="badge b-now">HOY</span>' : ''}${mine.favs[p.id] ? ' ★' : ''}
-  <small>${esc(poiSub(p))}</small>${comment(p.id)}</div><small>${fmtKm(d)}</small></div>`;
+  <small>${esc(poiSub(p))}</small>${openTag(p.tags?.opening_hours)}${comment(p.id)}</div><small>${d < .05 ? 'aquí' : fmtKm(d)}</small></div>`;
 function poiSub(p) {
   const n = parksOf(p)[0];
-  return [p.days ? 'Mercado semanal · ' + daysText(p.days) : poiLabel(p), p.tags?.['addr:city'] || '', n ? `parking a ${walkMin(n.d)} min` : ''].filter(Boolean).join(' · ');
+  return [p.days ? ['Mercado semanal', daysText(p.days), isToday(p) || p.days.length > 6 ? '' : nextMarket(p)].filter(Boolean).join(' · ') : poiLabel(p), p.tags?.['addr:city'] || '', n ? `parking a ${walkMin(n.d)} min` : ''].filter(Boolean).join(' · ');
 }
 // While one goes birding, the other can visit a village: each card points to the other kind of plan
 function poisNear(p) {
@@ -1561,8 +1626,8 @@ function cardPoi(p) {
   const addr = [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' ') + (t['addr:city'] ? ', ' + t['addr:city'] : '');
   openCard(p.name, `${strip(p, ['village', 'viewpoint', 'museum', 'garden'].includes(p.d) || !!photos.places[p.id.slice(2)], photos.places[p.id.slice(2)])}<p class="mut">${esc(poiLabel(p))}${me ? ' · ' + fromMe(p) : ''}</p>
     ${p.d === 'village' ? '<p>Tiene el distintivo «Poble amb Encant» de la Agència Catalana de Turisme. Para pasear por sus calles.</p>' : ''}
-    ${p.days ? `<p><b>Se monta los ${esc(daysText(p.days))}</b>${isToday(p) ? ' <span class="badge b-now">HOY</span>' : ''}${p.street ? '<br>' + esc(p.street) : ''}</p><p class="mut">Suele ser por la mañana. El icono está en el centro del municipio, no en la calle exacta.</p>` : ''}
-    ${desc ? `<p>${esc(desc)}</p>` : ''}${t.opening_hours ? `<p><b>Horario:</b> ${esc(hoursEs(t.opening_hours))}</p>` : ''}${addr.trim() ? `<p>${esc(addr)}</p>` : ''}
+    ${p.days ? `<p><b>Se monta los ${esc(daysText(p.days))}</b>${isToday(p) ? ' <span class="badge b-now">HOY</span>' : ''}${p.street ? '<br>' + esc(p.street) : ''}</p><p class="mut">${p.days.includes(weekDay()) && holiday() ? 'Hoy es festivo: puede que no se monte. ' : ''}Suele ser por la mañana. El icono está en el centro del municipio, no en la calle exacta.</p>` : ''}
+    ${desc ? `<p>${esc(desc)}</p>` : ''}${t.opening_hours ? `${openTag(t.opening_hours, 1)}<p><b>Horario:</b> ${esc(hoursEs(t.opening_hours))}</p>` : ''}${addr.trim() ? `<p>${esc(addr)}</p>` : ''}
     <div class="btns">${goBtns(p)}${callBtn(t.phone)}${t.website ? `<a class="btn" href="${esc(webUrl(t.website))}">Web</a>` : ''}${t.opening_hours || p.days || ['village', 'viewpoint'].includes(p.d) ? '' : `<a class="btn" href="${googleReviews(p, p.name)}">Ver horario en Google</a>`}</div>
     ${p.d === 'viewpoint' ? fireBox(p) : ''}${parkBox(p)}${birdsNear(p)}${personal(p)}`, p);
 }
@@ -1721,7 +1786,7 @@ function renderEv() {
 function renderVan() {
   const r = ref(), byDist = a => closeBy(a.map(e => ({ e, d: distKm(r, e) })).sort((a, b) => a.d - b.d));
   document.querySelectorAll('[data-vc]').forEach(b => b.classList.toggle('on', b.dataset.vc === vanCat));
-  const row = ({ e, d }) => `<div class="row" data-open="${esc(e.id)}">${dotFor(e)}<div class="t">${esc(vanName(e))}${mine.favs[e.id] ? ' ★' : ''}<small>${esc(vanTags(e.tags).slice(0, 3).join(' · '))}</small>${comment(e.id)}</div><small>${fmtKm(d)}</small></div>`;
+  const row = ({ e, d }) => `<div class="row" data-open="${esc(e.id)}">${dotFor(e)}<div class="t">${esc(vanName(e))}${mine.favs[e.id] ? ' ★' : ''}<small>${esc(vanLine(e))}</small>${comment(e.id)}</div><small>${fmtKm(d)}</small></div>`;
   const none = '<p class="mut">No consta ninguno en la zona buscada. Aleja el mapa y pulsa «Buscar aquí».</p>';
   if (vanCat === 'road') {
     const list = byDist(stops.filter(inZones));
@@ -1733,7 +1798,7 @@ async function loadDiscover() {
   await Promise.allSettled([
     fetch('data/stops-catalonia.json').then(r => r.json()).then(j => { stops = j.items.map(i => ({ kind: 'stop', id: 's:' + i.id, d: i.d, g: i.g, name: i.name || '', lat: i.lat, lng: i.lng, tags: i.t || {} })); }),
     fetch('data/services-catalonia.json').then(r => r.json()).then(j => { dayServices = j.items.map(([d, lat, lng, name, hours, phone]) => ({ kind: 'svc', id: `v:${d}:${lat},${lng}`, d, lat, lng, name, hours, phone })); }),
-    fetch('data/photos.json').then(r => r.json()).then(j => { photos = j; }),
+    photosReady = fetch('data/photos.json').then(r => r.json()).then(j => { photos = j; }),
     fetch('data/fuel-prices.json').then(r => r.json()).then(j => { fuel = j; }),
     fetch('data/places-catalonia.json').then(r => r.json()).then(j => { dataDate = String(j.updated || '').slice(0, 10); renderHome(); places = places.concat(j.items.filter(i => !NOT_CURIOUS.has(i.d)).map(i => ({ kind: 'poi', id: 'p:' + i.id, g: i.g, d: i.d, name: i.name, lat: i.lat, lng: i.lng, tags: i.t }))); }),
     (async () => {
@@ -1823,15 +1888,17 @@ let fuel = { date: '', items: {} };
 function fuelOf(s) {
   const f = s.d === 'fuel' && fuel.items[s.id.slice(2)], old = Date.now() - new Date(fuel.date + 'T12:00') > 4 * 864e5;
   const hours = f && f[1] ? (/^L-D: 24H$/i.test(f[1]) ? '24/7' : f[1].replace(/\b[LMXJVSD]\b(?=[-:])/g, m => ({ L: 'Lu', M: 'Ma', X: 'Mi', J: 'Ju', V: 'Vi', S: 'Sá', D: 'Do' }[m])).replace(/24H/g, '24 horas')) : s.tags.opening_hours ? hoursEs(s.tags.opening_hours) : '';
-  return { hours, eur: f && f[0] && !old ? f[0].toFixed(3).replace('.', ',') + ' €' : '' };
+  // The official list writes the days in Spanish (L-V: 06:00-22:00): same rules as OpenStreetMap once translated
+  const osm = f && f[1] ? f[1].replace(/\b[LMXJVSD]\b(?=[-:])/g, m => ({ L: 'Mo', M: 'Tu', X: 'We', J: 'Th', V: 'Fr', S: 'Sa', D: 'Su' }[m])).replace(/([a-z]):/g, '$1').replace(/24H/g, '00:00-24:00').replace(/ y /g, ',') : s.tags.opening_hours;
+  return { hours, osm, eur: f && f[0] && !old ? f[0].toFixed(3).replace('.', ',') + ' €' : '' };
 }
-const stopRow = (s, right) => `<div class="row" data-open="${esc(reg(s).id)}">${dotStop(s)}<div class="t">${esc(stopName(s))}${mine.favs[s.id] ? ' ★' : ''}<small>${esc([s.name ? STOP_LABEL[s.d] : '', fuelOf(s).eur && 'diésel ' + fuelOf(s).eur, fuelOf(s).hours === '24/7' ? 'abierto 24 h' : '', s.g === 2 && s.d === 'fuel' ? 'entran camiones' : '', ...stopExtras(s.tags).slice(0, 2).map(x => x.replace(/^\S+ /, ''))].filter(Boolean).join(' · '))}</small>${comment(s.id)}</div><small>${right}</small></div>`;
+const stopRow = (s, right) => `<div class="row" data-open="${esc(reg(s).id)}">${dotStop(s)}<div class="t">${esc(stopName(s))}${mine.favs[s.id] ? ' ★' : ''}<small>${esc([s.name ? STOP_LABEL[s.d] : '', fuelOf(s).eur && 'diésel ' + fuelOf(s).eur, s.g === 2 && s.d === 'fuel' ? 'entran camiones' : '', ...stopExtras(s.tags).slice(0, 2).map(x => x.replace(/^\S+ /, ''))].filter(Boolean).join(' · '))}</small>${openTag(fuelOf(s).osm)}${comment(s.id)}</div><small>${right}</small></div>`;
 const googleReviews = (p, word) => `https://www.google.com/maps/search/${encodeURIComponent(word)}/@${p.lat},${p.lng},17z?hl=es`;
 function cardStop(s) {
   const t = s.tags, ex = stopExtras(t), f = fuelOf(s);
   openCard(stopName(s), `${strip(s)}<p class="mut">${STOP_LABEL[s.d]}${me ? ' · ' + fromMe(s) : ''}</p>
     ${f.eur ? `<p><b>Diésel: ${f.eur}/litro</b> <span class="mut">(precio del ${new Date(fuel.date + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })})</span></p>` : ''}
-    ${f.hours ? `<p><b>Horario:</b> ${esc(f.hours === '24/7' ? 'abierto las 24 horas' : f.hours)}</p>` : ''}
+    ${openTag(f.osm, 1)}${f.hours ? `<p><b>Horario:</b> ${esc(f.hours === '24/7' ? 'abierto las 24 horas' : f.hours)}</p>` : ''}
     ${ex.length ? `<div class="svc">${ex.map(x => { const [i, ...w] = x.split(' '); return `<span class="ok"><b>${i}</b>${w.join(' ')}</span>`; }).join('')}</div>` : ''}
     <div class="btns"><a class="btn pri" href="${carLink(s, stopName(s))}">Cómo llegar</a><a class="btn" href="${googleReviews(s, s.d === 'fuel' ? 'gasolinera' : 'área de servicio')}">Opiniones en Google</a></div>
     <p class="mut">${s.d === 'fuel' ? (s.g === 2 ? 'OpenStreetMap indica que entran camiones, así que la autocaravana también.' : 'Está junto a una carretera principal y no tiene límite de altura apuntado en OpenStreetMap. Mira el cartel de altura antes de entrar.') : 'En autopista, comprueba que quede en tu sentido de la marcha.'}</p>${personal(s)}`, s);
@@ -1902,9 +1969,9 @@ function cardTown(p) {
     ${mix.length ? `${h('shop', 'Comprar', 'Para pasear y comprar')}${mix.slice(0, 5).map(o => placeRow(o.x, o.d)).join('')}${rest.length > 5 ? `<div class="btns"><button class="btn" data-seeall="poi">Ver los ${rest.length} en el mapa</button></div>` : ''}` : ''}
     ${dayBox(p).replace(/<h3>.*?<\/h3>/, () => h('day', 'Servicios', 'Para el día a día'))}
     ${h('birds', 'Aves', 'Para ver aves')}${hs.length ? hs.map(o => `<div class="row" data-open="${esc(o.x.id)}">${dotFor(o.x)}<div class="t">${esc(o.x.name)}<small>${esc(hotSub(o.x))}</small></div><small>${fmtKm(o.d)}</small></div>`).join('') : `<p class="mut">${p.busy ? 'Cargando…' : 'Ningún sitio a menos de 12 km.'}</p>`}
-    ${h('sleep', 'Dormir', 'Para dormir')}${beds.length ? beds.map(o => `<div class="row" data-open="${esc(reg(o.x).id)}">${dotFor(o.x)}<div class="t">${esc(vanName(o.x))}${comment(o.x.id)}</div><small>${fmtKm(o.d)}</small></div>`).join('') : `<p class="mut">${p.busy ? 'Cargando…' : 'No consta ningún área ni camping a menos de 25 km.'}</p>`}
+    ${h('sleep', 'Dormir', 'Para dormir')}${beds.length ? beds.map(o => `<div class="row" data-open="${esc(reg(o.x).id)}">${dotFor(o.x)}<div class="t">${esc(vanName(o.x))}<small>${esc(vanLine(o.x))}</small>${comment(o.x.id)}</div><small>${fmtKm(o.d)}</small></div>`).join('') : `<p class="mut">${p.busy ? 'Cargando…' : 'No consta ningún área ni camping a menos de 25 km.'}</p>`}
     ${h('wx', 'Tiempo', 'El tiempo')}${wxBox(p)}${inCat(p) ? `<div class="btns"><button class="btn" data-trip="${esc(p.name)}">Guardar para ir sin cobertura</button></div>` : ''}${personal(p)}`;
-  openCard(p.name, strip(p, true, inCat(p) ? townPhoto(p) : '') + body.replace('<!--jump-->', () => `<div class="jump">${jumps.map(([id, l]) => `<button class="pill" data-jump="${id}">${l}</button>`).join('')}</div>`), p);
+  openCard(p.name, strip(p, true) + body.replace('<!--jump-->', () => `<div class="jump">${jumps.map(([id, l]) => `<button class="pill" data-jump="${id}">${l}</button>`).join('')}</div>`), p);
 }
 async function goTown(p) {
   setMode('all'); closeQ(); $('sheet').classList.remove('open');
@@ -1944,7 +2011,7 @@ function renderIdeas() {
   const list = ideaList.slice(ideaFrom, ideaFrom + 5);
   openCard('Ideas para hoy', `<p class="mut">Pueblos con algo para cada uno y sitio para la autocaravana. Toca uno para ver qué hay.</p>
     <div class="tools">${[30, 60, 100].map(k => `<button class="pill${ideaKm === k ? ' on' : ''}" data-idea="${k}">Hasta ${k} km</button>`).join('')}</div>
-    ${list.map(o => `<div class="row" data-town="${esc(o.p.name)}">${dotTown()}<div class="t">${esc(o.p.name)}<small>${esc(o.why.join(' · '))}</small></div><small>${fmtKm(o.d)}</small></div>`).join('') || '<p class="mut">No encuentro ninguno que cumpla todo. Prueba con más distancia.</p>'}
+    ${list.map(o => `<div class="row" data-town="${esc(o.p.name)}">${(f => f ? `<span class="sth xl" data-file="${esc(f)}" style="background-color:#1f7a4d">${svg(G.house)}</span>` : dotTown().replace('class="dot"', 'class="dot lg xl"'))(townPhoto(o.p))}<div class="t">${esc(o.p.name)}<small>${esc(o.why.join(' · '))}</small></div><small>${fmtKm(o.d)}</small></div>`).join('') || '<p class="mut">No encuentro ninguno que cumpla todo. Prueba con más distancia.</p>'}
     ${ideaList.length > 5 ? '<div class="btns"><button class="btn" data-idea="more">Otras ideas</button></div>' : ''}`);
 }
 const dotTown = () => `<span class="dot" style="background:#1f7a4d">${svg(G.house)}</span>`;
@@ -2073,7 +2140,7 @@ async function dayBird() {
   if (kept?.day === day || !pool_.length) return kept;
   for (let i = 0, n = [...day].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7); i < 4; i++) {
     const b = pool_[(n + i * 17) % pool_.length], p = await wikiPhoto(b.sci);
-    if (p) { const out = { day, code: b.code, name: b.name, place: b.place, img: p.s.replace(/\/\d+px-/, '/640px-'), small: p.s }; LS.set('dayBird', out); return out; }
+    if (p) { const out = { day, code: b.code, name: b.name, place: b.place, img: p.s.replace(/\/\d+px-/, '/960px-'), small: p.s }; LS.set('dayBird', out); return out; }
   }
   return null;
 }
@@ -2087,7 +2154,7 @@ async function renderDay() {
   await Promise.all([at && getWx(at.lat, at.lng).then(x => { wx = x; draw(); }, () => draw()), dayBird().then(x => { if (x && x.day === today() && x.code !== bird?.code) { bird = x; draw(); } }, () => {})]);
 }
 function drawDay(el, wx, bird) {
-  const d = wx?.daily, sky = c => c >= 95 ? '⛈️' : c >= 71 && c <= 77 || c >= 85 && c <= 86 ? '🌨️' : c >= 51 ? '🌧️' : c >= 45 ? '🌫️' : c >= 2 ? '⛅' : '☀️';
+  const d = wx?.daily;
   // The band keeps its size from the start, so the buttons below never move under the finger
   const date = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
   el.innerHTML = (d ? `<b>${sky(d.weather_code[0])} ${Math.round(wx.current.temperature_2m)}°, hoy hasta ${Math.round(d.temperature_2m_max[0])}°</b><small>Anochece a las ${d.sunset[0].slice(11, 16)}</small>` : `<b>${date[0].toUpperCase() + date.slice(1)}</b>`)
@@ -2301,7 +2368,7 @@ document.addEventListener('click', async ev => {
     if (d.refresh) { const e = cardEnt; e && openEnt(e.id); } else t.classList.toggle('on', !!mine.seen[k]);
     renderSpp(); renderRare(); renderMine(); return;
   }
-  if (d.open) { if (ents[d.open]?.kind === 'town') return goTown(ents[d.open]); openEnt(d.open); const e = ents[d.open]; if (e) centerOn([e.lat, e.lng], Math.max(map.getZoom(), 13)); return; }
+  if (d.open) { if (ents[d.open]?.kind === 'town') return goTown(ents[d.open]); openEnt(d.open); const e = ents[d.open]; if (e) centerOn([e.lat, e.lng], Math.max(map.getZoom(), e.kind === 'svc' || e.kind === 'poi' || e.kind === 'park' ? 15 : 13)); return; }
   if (d.way) return wayStops(ents[d.way]);
   if (d.q === 'ideas') return showIdeas();
   if (d.q) return goHere();
