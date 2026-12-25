@@ -35,13 +35,15 @@ html{background:#1f3d2b}
 #chip{position:fixed;z-index:999;left:10px;top:calc(env(safe-area-inset-top) + 110px);background:var(--sp);color:#fff;border-radius:18px;padding:7px 12px;font-weight:600;display:none;gap:8px;align-items:center;box-shadow:0 2px 8px #0005;cursor:pointer}
 #chip.on{display:flex}
 #modeChip{position:fixed;z-index:999;left:10px;top:calc(env(safe-area-inset-top) + 70px);background:var(--ink);color:var(--bg);border:0;border-radius:18px;padding:7px 12px;min-height:36px;font-weight:700;display:flex;gap:8px;align-items:center;box-shadow:0 2px 8px #0005;cursor:pointer}#modeChip[hidden]{display:none}
-#qp{position:fixed;z-index:1150;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 64px);background:var(--bg);border-radius:16px;box-shadow:0 6px 24px #0006;padding:6px;display:none}#qp.open{display:block}
+#qp{position:fixed;z-index:1150;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 64px);background:var(--bg);border-radius:16px;box-shadow:0 6px 24px #0006;padding:6px;display:none;max-height:min(66vh,520px);overflow-y:auto;overscroll-behavior:contain}#qp.open{display:block}
+#qp .qm{display:flex;gap:6px;padding:4px 4px 8px}#qp .qm button{flex:1;justify-content:center;min-height:44px;background:var(--bg2);border:2px solid transparent}#qp .qm button.on{border-color:var(--acc);color:var(--acc)}
+#qp h4{margin:8px 10px 2px;font-size:.82rem;color:var(--mut)}#qp p{margin:6px 10px 10px;color:var(--mut)}#qp .sth{flex:none}
 #qp button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;border:0;background:none;border-radius:12px;padding:6px 10px;text-align:left;font-weight:700;cursor:pointer}#qp button:active{background:var(--bg2)}#qp button[disabled]{opacity:.4}
 #qp svg{width:26px;height:26px;flex:none;color:var(--acc)}#qp small{display:block;color:var(--mut);font-weight:400}
 #home{position:fixed;inset:0;z-index:1900;background:#1f3d2b;color:#fff;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 28px) 18px calc(env(safe-area-inset-bottom) + 18px);display:flex;flex-direction:column;gap:14px}#home[hidden]{display:none}
 #home h1{margin:0;font-size:2rem}#home p{margin:0 0 6px;color:#ffffffc0}#home [hidden]{display:none}
 #hmWho{background:#ffffff1f;border-radius:18px;padding:14px 16px}#hmWho div{display:flex;gap:8px;margin:10px 0 8px}#hmWho button{flex:1;min-height:54px;border:0;border-radius:14px;background:var(--gold);color:#1c1c1c;font-weight:800;font-size:1.1rem;cursor:pointer}#hmWho small{color:#ffffffc0}
-.hb{display:flex;align-items:center;gap:16px;width:100%;min-height:104px;border:0;border-radius:22px;background:var(--bg);color:var(--ink);padding:14px 18px;text-align:left;font-size:1.3rem;font-weight:800;cursor:pointer;box-shadow:0 3px 0 #0004}.hb:active{transform:translateY(2px);box-shadow:none}
+.hb{display:flex;align-items:center;gap:16px;width:100%;min-height:92px;border:0;border-radius:22px;background:var(--bg);color:var(--ink);padding:14px 18px;text-align:left;font-size:1.3rem;font-weight:800;cursor:pointer;box-shadow:0 3px 0 #0004}.hb:active{transform:translateY(2px);box-shadow:none}
 .hb small{display:block;font-size:.95rem;font-weight:400;color:var(--mut);margin-top:2px}
 .hb i{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;flex:none;color:#fff}.hb i svg{width:34px;height:34px}
 .hs{border:2px solid #ffffff59;background:none;color:#fff;border-radius:18px;min-height:56px;font-weight:700;font-size:1.05rem;cursor:pointer}
@@ -96,6 +98,7 @@ body.placing #cross{display:block}
   <button class="hb" data-home="here"><i style="background:#1f7a4d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.300 7-12A7 7 0 0 0 5 9c0 5.700 7 12 7 12z"/><circle cx="12" cy="9" r="2.500" fill="currentColor"/></svg></i><span>Qué hay aquí<small id="hmHere">Buscando tu posición…</small></span></button>
   <button class="hb" data-home="ideas"><i style="background:#7c4dbe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="m16.500 7.500-3 6-6 3 3-6z"/></svg></i><span>No sé adónde ir<small>Ideas para hoy, con plan para los dos</small></span></button>
   <button class="hb" data-home="town"><i style="background:#2b6cb0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg></i><span>Buscar un pueblo<small>Dónde aparcar, qué ver y qué hay</small></span></button>
+  <button class="hb" data-home="bird"><i style="background:#c2571a"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M21 6.500 17.800 5.200A4.300 4.300 0 0 0 9.600 7L3 17.500h6.500c5 0 8.700-3.600 8.700-8.300z"/></svg></i><span>Buscar un pájaro<small>Dónde se ha visto este mes</small></span></button>
   <p id="hmOld" hidden></p>
   <button class="hs" data-home="map">Ver el mapa</button>
   <div class="hl"><button data-home="trip">Viaje sin cobertura</button><button data-home="settings">Ajustes</button><button data-home="help">Cómo se usa</button></div>
@@ -103,8 +106,7 @@ body.placing #cross{display:block}
 <div class="bar">
   <button class="rb" id="btnHome" aria-label="Inicio"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 11.500 12 4l8 7.500V20h-5.500v-5h-5v5H4z"/></svg></button>
   <button class="rb" id="btnLocate" aria-label="Centrar en mi posición"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
-  <input id="q" list="spList" placeholder="Buscar pájaro o lugar…" autocomplete="off" enterkeyhint="search">
-  <datalist id="spList"></datalist>
+  <input id="q" placeholder="Buscar pájaro o lugar…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
   <button class="rb" id="btnLayers" aria-label="Tipo de mapa"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 8l10 5 10-5z"/><path d="m2 13 10 5 10-5"/></svg></button>
 </div>
 <button id="here">Buscar aquí</button>
@@ -760,7 +762,7 @@ function drawRest() {
     L.marker([c.lat, c.lng], { icon: mkIcon('#1f7a4d', c.type === 'van' ? G.van('#1f7a4d') : G.flag, 32, { sq: c.type === 'van', fav: !!mine.favs[c.id], park: c.type === 'van' ? 0 : parkMark(c) }) }).on('click', () => openEnt(c.id)).addTo(L_.mine);
   }
 }
-function refreshUI() { drawHotspots(); drawRest(); renderNear(); renderPoi(); renderEv(); renderVan(); renderRare(); renderSpp(); renderMine(); fillDatalist(); }
+function refreshUI() { drawHotspots(); drawRest(); renderNear(); renderPoi(); renderEv(); renderVan(); renderRare(); renderSpp(); renderMine(); }
 
 // ================= Bottom sheet =================
 // Lists measure from where you are, or from the searched place when you look somewhere else
@@ -834,9 +836,6 @@ function renderMine() {
     ${group('Con comentario', noted)}
     <h3>Mis sitios (${mine.custom.length})</h3>
     ${mine.custom.map(c => `<div class="row" data-open="${esc(c.id)}">${dotFor(c)}<div class="t">${esc(c.name)}<small>${c.type === 'van' ? 'Pernocta' : c.type === 'bird' ? 'Aves' : 'Otro'}</small>${comment(c.id)}</div><small>${fmtKm(distKm(r, c))}</small></div>`).join('') || '<p class="mut">Mantén el dedo pulsado sobre el mapa para añadir un sitio tuyo (un buen sitio para dormir, un rincón con aves…).</p>'}`;
-}
-function fillDatalist() {
-  $('spList').innerHTML = data.species.map(s => `<option value="${esc(s.name)}"></option>`).join('');
 }
 
 // ================= Card (detail view) =================
@@ -1090,7 +1089,7 @@ new MutationObserver(() => document.querySelectorAll('.sth:not([data-w])').forEa
 })).observe(document.body, { childList: true, subtree: true });
 // Tapping a list photo enlarges it (and does not open the row)
 document.addEventListener('click', ev => {
-  const t = ev.target.closest('.sth.ok'); if (!t) return;
+  const t = ev.target.closest('.sth.ok'); if (!t || t.closest('#qp')) return;
   ev.preventDefault(); ev.stopPropagation();
   openLightbox([{ src: t.dataset.src, big: t.dataset.big, by: t.dataset.by || 'Wikipedia' }], 0);
 }, true);
@@ -1114,9 +1113,10 @@ async function loadPhoto(el) {
 
 // ================= Species search (where was X seen recently) =================
 async function showSpecies(code) {
-  const s = data.species.find(x => x.code === code) || data.notable.find(x => x.code === code);
-  const name = s?.name || code, c = data.center || ref();
-  status('Buscando ' + name + '…', 0);
+  const s = data.species.find(x => x.code === code) || data.notable.find(x => x.code === code), b = birdList.find(x => x[0] === code);
+  const name = s?.name || b?.[1] || code, c = data.center || ref();
+  closeQ(); status('Buscando ' + name + '…', 0);
+  if (s || b) LS.set('recentBirds', [[code, name, s?.sci || b[2]], ...LS.get('recentBirds', []).filter(x => x[0] !== code)].slice(0, 4));
   try {
     const q = sc => ebirdGet(`/data/obs/geo/recent/${encodeURIComponent(sc)}?lat=${c.lat.toFixed(2)}&lng=${c.lng.toFixed(2)}&dist=50&back=30&sppLocale=${cfg.locale}`);
     let j = await q(code);
@@ -1125,16 +1125,21 @@ async function showSpecies(code) {
       const tx = await ebirdGet(`/ref/taxonomy/ebird?species=${encodeURIComponent(code)}&fmt=json`);
       if (tx[0]?.reportAs) j = await q(tx[0].reportAs);
     }
-    L_.sp.clearLayers(); closeCard(); $('sheet').classList.remove('open');
-    if (!j.length) { status('Nadie ha visto ' + name + ' en 50 km este último mes', 5000); return; }
+    L_.sp.clearLayers(); $('chip').classList.remove('on'); closeCard(); $('sheet').classList.remove('open');
+    let far = false;
+    if (!j.length) { j = await ebirdGet(`/data/obs/ES-CT/recent/${encodeURIComponent(code)}?back=30&sppLocale=${cfg.locale}`); far = j.length > 0; }
+    if (!j.length) {
+      status('');
+      return openCard(name, `${thumb(s?.sci || b?.[2])}<p>Nadie lo ha apuntado en Catalunya en los últimos 30 días. Puede que no sea su época.</p><div class="btns"><button class="btn pri" data-again="bird">Buscar otro pájaro</button></div>`);
+    }
     const pts = j.map(o => {
       const e = reg({ kind: 'obs', id: 's:' + o.speciesCode + '|' + o.locId, code: o.speciesCode, name: o.comName, sci: o.sciName, locId: o.locId, place: o.locName, lat: o.lat, lng: o.lng, date: o.obsDt, count: o.howMany, reviewed: o.obsReviewed, sub: o.subId });
       L.marker([o.lat, o.lng], { icon: mkIcon('var(--sp)', G.bird, 32), zIndexOffset: 800 }).on('click', () => openEnt(e.id)).addTo(L_.sp);
       return [o.lat, o.lng];
     });
     map.fitBounds(pts, { padding: [60, 60], maxZoom: 13 });
-    $('chipTxt').textContent = `${name}: ${j.length} sitios (30 días)`; $('chip').classList.add('on');
-    status('');
+    $('chipTxt').textContent = `${name}: ${j.length} sitio${j.length === 1 ? '' : 's'} (30 días)`; $('chip').classList.add('on');
+    status(far ? `Cerca no se ha visto. El sitio más próximo está a ${fmtKm(Math.min(...j.map(o => distKm(c, o))))}` : '', 6000);
   } catch (err) { status(err.message, 5000); }
 }
 
@@ -1671,17 +1676,106 @@ function renderIdeas() {
 }
 const dotTown = () => `<span class="dot" style="background:#1f7a4d">${svg(G.house)}</span>`;
 
-// ---- Search box: suggestions before typing
-function openQ() {
-  const here = me && towns.length ? nearestTown(me) : null, recent = LS.get('recent', []);
-  $('qp').innerHTML = `<button data-q="here"${me ? '' : ' disabled'}>${svg(G.p ? '<circle cx="12" cy="12" r="4" fill="currentColor"/><path stroke="currentColor" stroke-width="2" d="M12 2v4M12 18v4M2 12h4M18 12h4"/>' : '')}<span>Qué hay donde estoy${here && here.d < 8 ? `<small>${esc(here.name)}</small>` : ''}</span></button>
-    <button data-q="ideas">${svg(G.compass)}<span>No sé adónde ir<small>Ideas para hoy cerca de aquí</small></span></button>
-    ${recent.map(r => `<button data-town="${esc(r[0])}" data-lat="${r[1]}" data-lng="${r[2]}">${svg('<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 7v5l3 2M4 12a8 8 0 1 0 2.500-5.800M4 4v4h4"/>')}<span>${esc(r[0])}</span></button>`).join('')}`;
-  $('qp').classList.add('open');
+// ---- Search: birds and places apart, with suggestions while typing. Accents, word order and small typos are forgiven
+let qMode = 'all';   // 'bird' or 'place' when they said what they are looking for
+let birdList = LS.get('birdList', null)?.l || [];   // every species recorded in Catalonia: [code, name, scientific, Catalan name]
+async function loadBirds() {
+  const c = LS.get('birdList', null);
+  if (!cfg.key || (c && c.loc === cfg.locale && Date.now() - c.t < 60 * 864e5)) return;
+  try {
+    const codes = await ebirdGet('/product/spplist/ES-CT'), parts = []; for (let i = 0; i < codes.length; i += 100) parts.push(codes.slice(i, i + 100).join(','));
+    const names = async loc => (await Promise.all(parts.map(p => ebirdGet(`/ref/taxonomy/ebird?species=${p}&fmt=json&locale=${loc}`)))).flat();
+    const main = await names(cfg.locale), ca = cfg.locale === 'ca' ? main : await names('ca'), caName = new Map(ca.map(x => [x.speciesCode, x.comName]));
+    birdList = main.map(x => [x.speciesCode, x.comName, x.sciName, caName.get(x.speciesCode) || '']);
+    LS.set('birdList', { t: Date.now(), loc: cfg.locale, l: birdList });
+    if ($('qp').classList.contains('open')) drawQ();
+  } catch {}   // the birds seen nearby are still there
 }
-function closeQ() { $('qp').classList.remove('open'); $('q').blur(); }
-$('q').addEventListener('focus', openQ);
-$('q').addEventListener('input', () => $('qp').classList.toggle('open', !$('q').value.trim()));
+const squash = s => flat(s).replace(/[^a-z0-9]+/g, '');
+// Letters to change to turn a into b, giving up past max
+function typos(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i]; for (let k = 1; k <= b.length; k++) next[k] = Math.min(row[k] + 1, next[k - 1] + 1, row[k - 1] + (a[i - 1] === b[k - 1] ? 0 : 1));
+    if (Math.min(...next) > max) return max + 1; row = next;
+  }
+  return row[b.length];
+}
+// 0 the same, 1 starts like it, 2 every word starts like it, 3 contains it, 5 small typo, 9 no
+function matches(name, q) {
+  const n = squash(name), k = squash(q); if (!n || !k) return 9;
+  if (n === k) return 0; if (n.startsWith(k)) return 1;
+  const words = flat(name).split(/[^a-z0-9]+/), asked = flat(q).split(/[^a-z0-9]+/).filter(Boolean);
+  if (asked.every(a => words.some(w => w.startsWith(a)))) return 2;
+  if (k.length > 2 && n.includes(k)) return 3;
+  if (k.length < 5) return 9;
+  const max = k.length > 8 ? 2 : 1;
+  return typos(n, k, max) <= max || typos(n.slice(0, k.length), k, max) <= max || words.some(w => w.length > 4 && typos(w, k, max) <= max) ? 5 : 9;
+}
+function pickBest(list, q, names, max) {
+  let out = list.map(x => ({ x, s: Math.min(...names(x).map(n => matches(n, q))) })).filter(o => o.s < 9);
+  if (out.some(o => o.s < 5)) out = out.filter(o => o.s < 5);   // guesses only when nothing really matches
+  return out.sort((a, b) => a.s - b.s || names(a.x)[0].length - names(b.x)[0].length).slice(0, max);
+}
+function findBirds(q, max = 6) {
+  const seen = new Set(birdList.map(b => b[0])), near = new Set(data.species.map(s => s.code));
+  const all = birdList.concat(data.species.filter(s => !seen.has(s.code)).map(s => [s.code, s.name, s.sci, '']));
+  return pickBest(all, q, b => [b[1], b[3], b[2]], 40).sort((a, b) => a.s - b.s || near.has(b.x[0]) - near.has(a.x[0])).slice(0, max).map(o => ({ ...o, near: near.has(o.x[0]) }));
+}
+const findTowns = (q, max = 4) => pickBest(towns, q, t => [t[0]], max);
+const PIN = '<path fill="none" stroke="currentColor" stroke-width="2" d="M12 21s7-6.300 7-12A7 7 0 0 0 5 9c0 5.700 7 12 7 12z"/><circle cx="12" cy="9" r="2.500" fill="currentColor"/>', LENS = '<circle cx="10.500" cy="10.500" r="6.500" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m15.500 15.500 5 5"/>', CLOCK = '<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 7v5l3 2M4 12a8 8 0 1 0 2.500-5.800M4 4v4h4"/>';
+const birdBtn = (code, name, sci, sub) => `<button data-sp="${esc(code)}">${thumb(sci)}<span>${esc(name)}<small>${esc(sub)}</small></span></button>`;
+const placeBtn = (n, lat, lng, icon, sub = '') => `<button data-town="${esc(n)}" data-lat="${lat}" data-lng="${lng}">${svg(icon)}<span>${esc(n)}${sub ? `<small>${esc(sub)}</small>` : ''}</span></button>`;
+function drawQ() {
+  const v = $('q').value.trim(), birds = qMode !== 'place', spots = qMode !== 'bird';
+  $('q').placeholder = qMode === 'bird' ? 'Escribe un pájaro…' : qMode === 'place' ? 'Escribe un pueblo o lugar…' : 'Buscar pájaro o lugar…';
+  let h = `<div class="qm"><button data-qm="bird" class="${qMode === 'bird' ? 'on' : ''}">Pájaro</button><button data-qm="place" class="${qMode === 'place' ? 'on' : ''}">Lugar</button></div>`;
+  if (!v) {
+    const here = me && towns.length ? nearestTown(me) : null, rb = birds ? LS.get('recentBirds', []) : [], rp = spots ? LS.get('recent', []) : [];
+    if (qMode === 'bird') h += '<p>Escribe el nombre en castellano o en catalán. Los acentos dan igual.</p>';
+    else h += `<button data-q="here"${me ? '' : ' disabled'}>${svg('<circle cx="12" cy="12" r="4" fill="currentColor"/><path stroke="currentColor" stroke-width="2" d="M12 2v4M12 18v4M2 12h4M18 12h4"/>')}<span>Qué hay donde estoy${here && here.d < 8 ? `<small>${esc(here.name)}</small>` : ''}</span></button>
+      <button data-q="ideas">${svg(G.compass)}<span>No sé adónde ir<small>Ideas para hoy cerca de aquí</small></span></button>`;
+    h += rb.map(b => birdBtn(b[0], b[1], b[2], 'buscado hace poco')).join('') + rp.map(r => placeBtn(r[0], r[1], r[2], CLOCK)).join('');
+  } else {
+    const B = birds ? findBirds(v) : [], T = spots ? findTowns(v, qMode === 'place' ? 6 : 3) : [];
+    if (B.length) h += (B[0].s === 5 ? '<h4>¿Querías decir…?</h4>' : '<h4>Pájaros</h4>') + B.map(o => birdBtn(o.x[0], o.x[1], o.x[2], o.near ? 'visto cerca hace poco' : o.x[3] && squash(o.x[3]) !== squash(o.x[1]) ? o.x[3] : o.x[2])).join('');
+    else if (qMode === 'bird') h += `<p>No encuentro ningún pájaro que se llame así en Catalunya. Prueba con una parte del nombre.</p>`;
+    if (T.length) h += '<h4>Pueblos</h4>' + T.map(o => placeBtn(...o.x, PIN)).join('');
+    if (spots) h += `<button data-qs="1">${svg(LENS)}<span>Buscar «${esc(v)}» en el mapa<small>Un parque, una playa, una calle…</small></span></button>`;
+  }
+  $('qp').innerHTML = h; $('qp').classList.add('open');
+}
+function closeQ() { $('qp').classList.remove('open'); $('q').value = ''; $('q').blur(); qMode = 'all'; $('q').placeholder = 'Buscar pájaro o lugar…'; }
+// Anything that is not a bird or a town: look it up in OpenStreetMap, only when asked, and let them choose
+async function findOnMap(raw) {
+  $('q').blur(); $('qp').innerHTML = `<p>Buscando «${esc(raw)}»…</p>`; $('qp').classList.add('open');
+  try {
+    let r = await (await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=es&countrycodes=es,ad,fr,pt&viewbox=0.1,42.95,3.4,40.4&q=${encodeURIComponent(raw)}`)).json();
+    r = r.filter(p => p.category !== 'highway').concat(r.filter(p => p.category === 'highway'));   // streets last
+    if (!r.length) { $('qp').innerHTML = `<p>No encuentro «${esc(raw)}». Prueba con otro nombre.</p>`; return; }
+    const go = r.map(p => [p.name || raw, +p.lat, +p.lon, (p.display_name || '').split(', ').slice(1, 4).join(', ')]);
+    if (go.length === 1) { const [n, a, b] = go[0]; remember(n, a, b); return goTown(makeTown(n, a, b)); }
+    $('qp').innerHTML = '<h4>¿Cuál de estos?</h4>' + go.map(p => placeBtn(p[0], p[1], p[2], PIN, p[3])).join('');
+  } catch { $('qp').innerHTML = '<p>Sin conexión para buscar lugares en el mapa.</p>'; }
+}
+$('q').addEventListener('focus', () => { drawQ(); loadBirds(); });
+$('q').addEventListener('input', drawQ);
+// The keyboard's «Buscar» key: go straight there when it is clear what they mean, if not leave the list to choose from
+$('q').addEventListener('keydown', ev => {
+  if (ev.key !== 'Enter') return; ev.preventDefault();
+  const v = $('q').value.trim(); if (!v) return;
+  const B = qMode === 'place' ? [] : findBirds(v), T = qMode === 'bird' ? [] : findTowns(v), sure = [...B, ...T].filter(o => o.s === 0), one = sure.length === 1 ? sure[0] : B.length + T.length === 1 && (B[0] || T[0]).s < 5 ? B[0] || T[0] : null;
+  if (one && B.includes(one)) return showSpecies(one.x[0]);
+  if (one) { remember(...one.x); return goTown(makeTown(...one.x)); }
+  if (!B.length && !T.length && qMode !== 'bird') return findOnMap(v);
+  $('q').blur();   // hides the keyboard, the list stays
+});
+$('qp').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-qm],[data-qs]'); if (!b) return;
+  if (b.dataset.qs) return findOnMap($('q').value.trim());
+  qMode = qMode === b.dataset.qm ? 'all' : b.dataset.qm; $('q').focus(); drawQ();
+});
 map.on('click dragstart', closeQ);
 $('ideasBtn').addEventListener('click', () => showIdeas());
 function remember(name, lat, lng) { LS.set('recent', [[name, lat, lng], ...LS.get('recent', []).filter(r => r[0] !== name)].slice(0, 4)); }
@@ -1714,7 +1808,7 @@ $('home').addEventListener('click', ev => {
   hideHome();
   if (a === 'here') goHere();
   if (a === 'ideas') showIdeas();
-  if (a === 'town') $('q').focus();   // inside the tap, so the iPhone opens the keyboard
+  if (a === 'town' || a === 'bird') { qMode = a === 'bird' ? 'bird' : 'place'; $('q').focus(); }   // inside the tap, so the iPhone opens the keyboard
   if (a === 'trip') cardTrip();
   if (a === 'help') openHelp();
 });
@@ -1895,7 +1989,7 @@ addEventListener('online', () => famSync());
 
 // ================= Events =================
 document.addEventListener('click', async ev => {
-  const t = ev.target.closest('[data-open],[data-seen],[data-sp],[data-fav],[data-visit],[data-bike],[data-del],[data-tab],[data-sort],[data-targets],[data-share],[data-route],[data-sub],[data-pg],[data-when],[data-vc],[data-way],[data-town],[data-q],[data-idea],[data-seeall],[data-trip],[data-see]');
+  const t = ev.target.closest('[data-open],[data-seen],[data-sp],[data-fav],[data-visit],[data-bike],[data-del],[data-tab],[data-sort],[data-targets],[data-share],[data-route],[data-sub],[data-pg],[data-when],[data-vc],[data-way],[data-town],[data-q],[data-idea],[data-seeall],[data-trip],[data-see],[data-again]');
   if (!t) return;
   if (t.tagName === 'A') ev.preventDefault();
   const d = t.dataset;
@@ -1915,6 +2009,7 @@ document.addEventListener('click', async ev => {
   if (d.seeall) { closeCard(true); showPane(d.seeall); return setMode(d.seeall); }
   if (d.see) { showPane(d.see); return setMode(d.see); }
   if (d.vc) { vanCat = d.vc; renderVan(); return setMode('van'); }
+  if (d.again) { closeCard(); qMode = 'bird'; return $('q').focus(); }
   if (d.sp) return showSpecies(d.sp);
   if (d.route) return bikeRoute(ents[d.route]);
   if (d.targets) {
@@ -2016,7 +2111,7 @@ function openHelp() {
     <p>Para identificar un pájaro por foto y apuntar lo que ves, usa <b>Birda</b>; para reconocerlo por el canto, <b>Merlin</b>.</p>
     <p>Toca los botones de abajo para abrir cada lista: <b>Aves</b>, <b>Qué ver</b> (lugares y eventos), <b>Paradas</b> (dormir, gasolina y vaciado) y <b>Favoritos</b>. El mapa enseña solo lo que has tocado; para verlo todo otra vez, toca la etiqueta «Solo…» de arriba. Si tocas el mapa, los menús se cierran.</p>
     <p>Para guardar un sitio en Favoritos, toca la estrella ☆ junto a su nombre. En cualquier sitio puedes escribir un <b>comentario</b>.</p>
-    <p>Arriba: escribe un pueblo o lugar y verás qué hay allí: dónde aparcar, mercados y eventos, tiendas, aves y dónde dormir. ¿No sabes adónde ir? Toca la barra y elige <b>No sé adónde ir</b>. También puedes escribir un pájaro para ver dónde se ha visto. El botón de las hojas apiladas cambia a satélite o relieve.</p>
+    <p>Arriba: escribe un pueblo o lugar y verás qué hay allí: dónde aparcar, mercados y eventos, tiendas, aves y dónde dormir. ¿No sabes adónde ir? Toca la barra y elige <b>No sé adónde ir</b>. También puedes escribir un pájaro, en castellano o catalán, para ver dónde se ha visto. Elige en la lista que sale al escribir. El botón de las hojas apiladas cambia a satélite o relieve.</p>
     <p>«Buscar aquí» busca dentro del círculo azul, que aparece al mover el mapa. Su tamaño depende del zoom: acerca el mapa para una zona pequeña o aléjalo para una grande (máx. 50 km). Las últimas búsquedas se quedan en el mapa a la vez, cada una marcada con un círculo verde discontinuo (la más reciente, más marcada). Cuántas se guardan se elige en Ajustes.</p>
     <p>La casita de arriba vuelve al inicio. En <b>Viaje sin cobertura</b> puedes guardar el mapa y un pueblo antes de salir. Los favoritos y comentarios se ven en los móviles de toda la familia.</p>
     <p>El botón <b>＋</b> guarda un sitio tuyo (por ejemplo, un buen sitio para dormir).</p></div>`);
@@ -2024,22 +2119,6 @@ function openHelp() {
 $('helpBtn').addEventListener('click', () => { $('settings').classList.remove('open'); openHelp(); });
 $('sppFilter').addEventListener('input', renderSpp);
 $('chip').addEventListener('click', () => { L_.sp.clearLayers(); L_.bike.clearLayers(); $('chip').classList.remove('on'); });
-$('q').addEventListener('change', async () => {
-  const raw = $('q').value.trim(), v = raw.toLowerCase(); if (!v) return;
-  $('q').value = ''; closeQ();
-  // An exact town name wins over a bird that only contains those letters
-  const town = towns.find(x => slug(x[0]) === slug(raw)), s = data.species.find(x => x.name.toLowerCase() === v) || !town && data.species.find(x => x.name.toLowerCase().includes(v) || x.sci.toLowerCase().includes(v));
-  if (s) return showSpecies(s.code);
-  // Not a bird seen nearby: look it up as a place (town, park, beach…) in OpenStreetMap and search there
-  status('Buscando «' + raw + '»…', 0);
-  try {
-    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=es&countrycodes=es,ad,fr,pt&viewbox=0.1,42.95,3.4,40.4&q=${encodeURIComponent(raw)}`);
-    const p = (await r.json())[0];
-    if (!p) return status('No encuentro ese pájaro ni ese lugar', 5000);
-    const name = p.name || raw; remember(name, +p.lat, +p.lon);
-    goTown(makeTown(name, +p.lat, +p.lon));
-  } catch { if (town) return goTown(makeTown(...town)); status('Sin conexión para buscar lugares', 5000); }
-});
 $('btnLocate').addEventListener('click', () => locate(false));
 $('here').addEventListener('click', () => { const c = viewCenter(); search({ lat: c.lat, lng: c.lng }); });
 let actTimer;
@@ -2108,6 +2187,7 @@ if (!navigator.onLine) useOffline();
 }
 loadDiscover();
 locate(true);
+setTimeout(loadBirds, 6000);   // after the first search, so it does not slow it down
 }
 </script>
 </body>
