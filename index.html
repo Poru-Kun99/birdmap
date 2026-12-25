@@ -133,6 +133,7 @@ body.placing #cross{display:block}
 #sheet.open .tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .sub{display:flex;gap:6px;padding:0 10px 6px;flex:none}.sub[hidden]{display:none}
 .sub button{flex:1;min-height:40px}
+.warn{background:#fff2cc;color:#5c4300;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:.95rem}.warn.red{background:#fde0dc;color:#7a1a10}.warn a{color:inherit;font-weight:700}
 .b-now{background:#fde3ec;color:#a3124a}
 .mk s{position:absolute;right:-7px;bottom:-7px;width:17px;height:17px;border-radius:5px;background:#1e7d46;color:#fff;border:2px solid #fff;font:900 10px/13px system-ui;text-align:center;text-decoration:none}.mk s.g1{background:#c27803}
 .clp{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;color:#fff;font-weight:800;border:3px solid #fff;background:#7c4dbe;box-shadow:0 1px 6px #0007}
@@ -284,6 +285,7 @@ label.l{display:block;font-weight:600;margin:10px 0 4px}
       <input type="file" id="loadBackup" accept=".json,application/json" hidden>
       <p class="hint">Guarda tus favoritos, notas y sitios en un archivo; útil antes de cambiar de móvil o de volver a instalar la app.</p>
       <p class="hint" id="dataState"></p>
+      <p class="hint">Precios del diésel: Ministerio para la Transición Ecológica (Geoportal de Gasolineras), a través de <a href="https://github.com/PabloTheBlink/datos-abiertos-espana">datos-abiertos-espana</a> y <a href="https://preciosgasolina.es/datos/">Gasolina hoy</a> (CC BY 4.0). Riesgo de incendio: Pla Alfa, Agents Rurals, Generalitat de Catalunya.</p>
     </details>
     <div class="act"><button type="button" id="cancel">Cancelar</button><button id="save">Guardar</button></div>
   </form>
@@ -680,6 +682,39 @@ async function fetchRecent(locId) {
   activity[locId] = { n: j.length, t: Date.now() }; LS.set('activity', activity);
   return j;
 }
+// What was seen here on the same dates of the last three years: on how many days with visits each species was noted
+const seasonDays = () => {
+  const out = [], now = new Date();
+  for (let y = 1; y <= 3; y++) for (let k = -7; k <= 7; k++) { const d = new Date(now.getFullYear() - y, now.getMonth(), now.getDate() + k); out.push(`${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`); }
+  return out;
+};
+async function loadSeason(id, onStep) {
+  const all = LS.get('season', {}), hit = all[id];
+  if (hit && Date.now() - hit.t < 7 * 864e5) return hit;
+  const count = {}, days = seasonDays(); let visits = 0, ok = 0;
+  await pool(days, 6, async d => {
+    const j = await ebirdGet(`/data/obs/${encodeURIComponent(id)}/historic/${d}?cat=species&sppLocale=${cfg.locale}`);
+    onStep(++ok / days.length); if (!j.length) return;
+    visits++;
+    for (const c of new Map(j.map(o => [o.speciesCode, o])).values()) (count[c.speciesCode] ||= [c.speciesCode, c.comName, c.sciName, 0])[3]++;
+  });
+  if (ok < days.length * .8) throw new Error('No se han podido leer los datos. Prueba otra vez con cobertura.');
+  all[id] = { t: Date.now(), visits, n: Object.keys(count).length, top: Object.values(count).sort((a, b) => b[3] - a[3] || a[1].localeCompare(b[1])).slice(0, 40) };
+  for (const k of Object.keys(all).sort((a, b) => all[b].t - all[a].t).slice(20)) delete all[k];
+  LS.set('season', all);
+  return all[id];
+}
+async function showSeason(id) {
+  const box = $('seasonBox'), e = cardEnt; box.innerHTML = '<p class="mut">Mirando otros años…</p>';
+  try {
+    const s = await loadSeason(id, x => { if (cardEnt === e && $('seasonBox') === box) box.innerHTML = `<p class="mut">Mirando otros años… ${Math.round(x * 100)} %</p>`; });
+    if (cardEnt !== e) return;
+    const often = s.visits >= 5 ? s.top.filter(x => x[3] >= Math.max(2, s.visits * .15)) : s.top;
+    box.innerHTML = !s.visits ? '<p class="mut">Nadie apuntó aves aquí en estas fechas en los últimos tres años.</p>'
+      : `<p class="mut">${s.visits === 1 ? 'Solo hay 1 día con visitas' : (s.visits < 5 ? 'Hay pocos datos: ' : '') + s.visits + ' días con visitas'} en estas dos semanas, en los últimos tres años.</p>` +
+        often.map(([c, n, sci, k]) => `<div class="row">${thumb(sci)}<div class="t" data-sp="${esc(c)}">${esc(n)}<small>${s.visits < 5 ? (k === 1 ? 'vista 1 día' : `vista ${k} días`) : `vista ${k} de los ${s.visits} días`}</small></div></div>`).join('');
+  } catch (err) { if (cardEnt === e) box.innerHTML = `<p class="mut">${esc(err.message)}</p><div class="btns"><button class="btn" data-season="${esc(id)}">Probar otra vez</button></div>`; }
+}
 // Recent species counts for the nearest hotspots (one call each, cached 6 h)
 async function loadActivity(c) {
   // Nearest 30 to the centre plus the 25 richest hotspots visible on screen (runs again after each map move)
@@ -846,6 +881,7 @@ function openCard(title, html, ent = null) {
   setFavStar(); showParks(ent);
   $('card').classList.add('open'); $('sheet').classList.remove('open');
   $('cardBody').querySelectorAll('[data-wx]').forEach(loadWeather);
+  $('cardBody').querySelectorAll('[data-fire]').forEach(loadFire);
   $('cardBody').querySelectorAll('[data-photo]').forEach(loadPhoto);
   $('cardBody').querySelectorAll('[data-strip]').forEach(loadStrip);
 }
@@ -911,7 +947,7 @@ function openEnt(id) {
   if (e.kind === 'town') return cardTown(e);
   const title = e.kind === 'hide' ? 'Observatorio de aves' : 'Punto de vaciado';
   openCard(e.name || title, `${strip(e)}<p class="mut">${title} · ${fromMe(e)}</p>${services(e.tags)}${tagsHtml(vanTags(e.tags))}
-    <div class="btns"><button class="btn pri" data-route="${esc(e.id)}">${svg(G.bike, 'ic')} Ruta en bici</button><a class="btn" href="${carLink(e, e.name)}">Cómo llegar</a></div>${e.kind === 'hide' ? parkBox(e) : ''}${personal(e)}`, e);
+    <div class="btns"><button class="btn pri" data-route="${esc(e.id)}">${svg(G.bike, 'ic')} Ruta en bici</button><a class="btn" href="${carLink(e, e.name)}">Cómo llegar</a></div>${e.kind === 'hide' ? fireBox(e) + parkBox(e) : ''}${personal(e)}`, e);
 }
 function cardHot(h) {
   const a = activity[h.id], van = near(h, data.vans.concat(data.camps || [], mine.custom.filter(c => c.type === 'van')), 1)[0];
@@ -919,11 +955,12 @@ function cardHot(h) {
   openCard(h.name, `${strip(h)}<p class="mut">${fromMe(h)}${me ? ' · ' : ''}última visita ${fmtAgo(h.lastObs)}</p>
     <div class="facts"><div><b>${h.species}</b><span>especies en total</span></div><div><b id="actN">${a ? a.n : '…'}</b><span>últimos ${cfg.back} días</span></div><div><b>${rares.length}</b><span>rarezas recientes</span></div></div>
     ${rares.length ? `<p><span class="badge b-rare">RAREZA</span> ${rares.map(o => esc(o.name)).join(', ')}</p>` : ''}
-    <div class="btns"><button class="btn pri" data-route="${esc(h.id)}">${svg(G.bike, 'ic')} Ruta en bici</button><a class="btn" href="${carLink(h, h.name)}">Cómo llegar</a></div>${parkBox(h)}
+    <div class="btns"><button class="btn pri" data-route="${esc(h.id)}">${svg(G.bike, 'ic')} Ruta en bici</button><a class="btn" href="${carLink(h, h.name)}">Cómo llegar</a></div>${fireBox(h)}${parkBox(h)}
     ${wxBox(h)}
     <p>Autocaravana más cerca: ${van ? `<a href="#" data-open="${esc(van.x.id)}">${esc(van.x.name || 'Sin nombre')}</a> · ${fmtKm(van.d)}` : 'ninguna en la zona buscada'}</p>
     <p>Observatorios a menos de 1,5 km: ${hides.length ? hides.map(x => esc(x.name || 'Observatorio') + (x.tags.wheelchair ? ` (silla de ruedas: ${esc(x.tags.wheelchair)})` : '')).join(', ') : 'ninguno'}</p>
     <h3>Qué se ha visto (últimos ${cfg.back} días)</h3><div id="recentBox" class="mut">Cargando…</div>
+    <h3>Qué se suele ver en estas fechas</h3><div id="seasonBox"><div class="btns"><button class="btn" data-season="${esc(h.id)}">Ver las aves de otros años</button></div></div>
     <h3>Todas las especies registradas aquí</h3><div class="btns"><button class="btn" data-targets="${esc(h.id)}">Ver la lista completa</button></div><div id="targetBox"></div>${poisNear(h)}
     ${personal(h)}`, h);
   fetchRecent(h.id).then(obs => {
@@ -964,6 +1001,36 @@ function cardAdd(latlng) {
     <label class="l" for="cType">Tipo</label><select class="field" id="cType"><option value="van">Pernocta con la autocaravana</option><option value="bird">Buen sitio de aves</option><option value="other">Otro</option></select>
     <div class="btns"><button class="btn pri" id="cSave" data-lat="${latlng.lat}" data-lng="${latlng.lng}">Guardar</button></div>`);
   setTimeout(() => $('cName')?.focus(), 300);
+}
+
+// ================= Low-emission zones and fire risk =================
+// Municipalities with a low-emission zone (January 2026). The rules differ, so the text stays general
+let zbeSet; const ZBE = `Barcelona|Badalona|Castelldefels|Cerdanyola del Vallès|Cornellà de Llobregat|El Prat de Llobregat|Girona|Granollers|L'Hospitalet de Llobregat|Lleida|Manresa|Mataró|Mollet del Vallès|Reus|Rubí|Sabadell|Sant Boi de Llobregat|Sant Cugat del Vallès|Santa Coloma de Gramenet|Tarragona|Terrassa|Viladecans|Vilanova i la Geltrú|Olot|Manlleu|Salt|Banyoles|Vic|Sant Adrià de Besòs|Esplugues de Llobregat|Sant Just Desvern|Sant Feliu de Llobregat|Sant Joan Despí|Molins de Rei|Sant Vicenç dels Horts|Gavà|Tortosa|Amposta`;
+const zbeBox = p => (zbeSet ||= new Set(ZBE.split('|').map(slug))).has(slug(p.name)) && inCat(p) ? `<div class="warn"><b>🚐 Aquí hay zona de bajas emisiones.</b> Ocupa solo una parte del municipio. Con etiqueta (B, C, ECO o 0) en general se puede entrar; con la B puede haber límites los días de mucha contaminación. Sin etiqueta no se puede, normalmente de lunes a viernes de 7 a 20 h. Cada pueblo pone sus normas: mira las señales de la entrada.</div>` : '';
+// Pla Alfa: today's fire risk by municipality and the natural areas closed because of it (Agents Rurals, open map service)
+const FIRE = 'https://services7.arcgis.com/ZCqVt1fRXwwK6GF4/arcgis/rest/services/', fireCache = {};
+const fireBox = p => inCat(p) ? `<div data-fire="${p.lat},${p.lng}"></div>` : '';
+const fireLink = '<a href="https://interior.gencat.cat/ca/arees_dactuacio/agents-rurals/pla-alfa/" target="_blank" rel="noopener">Ver el mapa oficial</a>';
+async function loadFire(el) {
+  const [lat, lng] = el.dataset.fire.split(','), k = (+lat).toFixed(3) + ',' + (+lng).toFixed(3);
+  const ask = async (layer, extra) => {
+    const r = await fetch(`${FIRE}${layer}/query?geometry=${lng},${lat}&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&returnGeometry=false&f=json${extra}`), j = await r.json();
+    if (!j.features) throw new Error('fire');
+    return j.features.map(f => f.attributes);
+  };
+  try {
+    if (!fireCache[k] || Date.now() - fireCache[k].t > 36e5) {
+      const [town, shut] = await Promise.all([ask('Pla_Alfa_Municipal_Avui_FL_2_view/FeatureServer/0', '&outFields=PERIL_M,NOMMUNI'), ask('tancaments_pla_alfa_avui_VW/FeatureServer/2', '&outFields=Espai_prot&distance=1000&units=esriSRUnit_Meter')]);
+      fireCache[k] = { t: Date.now(), level: Math.max(0, ...town.map(x => +x.PERIL_M || 0)), shut: [...new Set(shut.map(x => String(x.Espai_prot || '').trim()))] };
+    }
+    const { level, shut } = fireCache[k];
+    if (shut.length) el.innerHTML = `<div class="warn red"><b>🔥 Hoy está cerrado por riesgo de incendio${shut.some(Boolean) ? ': ' + esc(shut.filter(Boolean).join(', ')) : ' el espacio natural de esta zona'}.</b> No se puede entrar a pie ni en vehículo. ${fireLink}</div>`;
+    else if (level >= 4) el.innerHTML = `<div class="warn red"><b>🔥 Hoy hay peligro extremo de incendio aquí.</b> Puede estar cerrado el paso a los espacios naturales. ${fireLink}</div>`;
+    else if (level === 3) el.innerHTML = `<div class="warn"><b>🔥 Hoy hay peligro muy alto de incendio aquí.</b> Nada de fuego ni barbacoas, y puede haber accesos limitados. ${fireLink}</div>`;
+  } catch {
+    // Only worth mentioning in the months when areas do get closed
+    if ([5, 6, 7, 8].includes(new Date().getMonth())) el.innerHTML = `<p class="mut">No se ha podido comprobar si hay cierres por riesgo de incendio. ${fireLink}</p>`;
+  }
 }
 
 // ================= Weather (Open-Meteo, no key) and photos (Wikipedia) =================
@@ -1316,7 +1383,7 @@ function cardPoi(p) {
     ${p.days ? `<p><b>Se monta los ${esc(daysText(p.days))}</b>${isToday(p) ? ' <span class="badge b-now">HOY</span>' : ''}${p.street ? '<br>' + esc(p.street) : ''}</p><p class="mut">Suele ser por la mañana. El icono está en el centro del municipio, no en la calle exacta.</p>` : ''}
     ${desc ? `<p>${esc(desc)}</p>` : ''}${t.opening_hours ? `<p><b>Horario:</b> ${esc(hoursEs(t.opening_hours))}</p>` : ''}${addr.trim() ? `<p>${esc(addr)}</p>` : ''}
     <div class="btns">${goBtns(p)}${t.phone ? `<a class="btn" href="tel:${esc(t.phone.split(';')[0].replace(/[^+\d]/g, ''))}">Llamar</a>` : ''}${t.website ? `<a class="btn" href="${esc(webUrl(t.website))}">Web</a>` : ''}${t.opening_hours || p.days || ['village', 'viewpoint'].includes(p.d) ? '' : `<a class="btn" href="${googleReviews(p, p.name)}">Ver horario en Google</a>`}</div>
-    ${parkBox(p)}${birdsNear(p)}${personal(p)}`, p);
+    ${p.d === 'viewpoint' ? fireBox(p) : ''}${parkBox(p)}${birdsNear(p)}${personal(p)}`, p);
 }
 
 // ---- Events: official fair calendar and cultural agenda (Generalitat open data) plus seasonal nature events
@@ -1484,6 +1551,7 @@ async function loadDiscover() {
   loadEvents();
   await Promise.allSettled([
     fetch('data/stops-catalonia.json').then(r => r.json()).then(j => { stops = j.items.map(i => ({ kind: 'stop', id: 's:' + i.id, d: i.d, g: i.g, name: i.name || '', lat: i.lat, lng: i.lng, tags: i.t || {} })); }),
+    fetch('data/fuel-prices.json').then(r => r.json()).then(j => { fuel = j; }),
     fetch('data/places-catalonia.json').then(r => r.json()).then(j => { dataDate = String(j.updated || '').slice(0, 10); renderHome(); places = places.concat(j.items.filter(i => !NOT_CURIOUS.has(i.d)).map(i => ({ kind: 'poi', id: 'p:' + i.id, g: i.g, d: i.d, name: i.name, lat: i.lat, lng: i.lng, tags: i.t }))); }),
     (async () => {
       catData = catData || await (await fetch('data/osm-catalonia.json')).json();
@@ -1567,12 +1635,20 @@ function drawStops() {
   L_.stops.clearLayers();
   L_.stops.addLayers(stopList().map(s => L.marker([s.lat, s.lng], { icon: stopIcon(s) }).on('click', () => openEnt(reg(s).id))));
 }
-const stopRow = (s, right) => `<div class="row" data-open="${esc(reg(s).id)}">${dotStop(s)}<div class="t">${esc(stopName(s))}${mine.favs[s.id] ? ' ★' : ''}<small>${esc([s.name ? STOP_LABEL[s.d] : '', s.tags.opening_hours === '24/7' ? 'abierto 24 h' : '', s.g === 2 && s.d === 'fuel' ? 'entran camiones' : '', ...stopExtras(s.tags).slice(0, 2).map(x => x.replace(/^\S+ /, ''))].filter(Boolean).join(' · '))}</small>${comment(s.id)}</div><small>${right}</small></div>`;
+// Diesel price and opening hours (official figures, refreshed every day). A price older than 4 days is not shown
+let fuel = { date: '', items: {} };
+function fuelOf(s) {
+  const f = s.d === 'fuel' && fuel.items[s.id.slice(2)], old = Date.now() - new Date(fuel.date + 'T12:00') > 4 * 864e5;
+  const hours = f && f[1] ? (/^L-D: 24H$/i.test(f[1]) ? '24/7' : f[1].replace(/\b[LMXJVSD]\b(?=[-:])/g, m => ({ L: 'Lu', M: 'Ma', X: 'Mi', J: 'Ju', V: 'Vi', S: 'Sá', D: 'Do' }[m])).replace(/24H/g, '24 horas')) : s.tags.opening_hours ? hoursEs(s.tags.opening_hours) : '';
+  return { hours, eur: f && f[0] && !old ? f[0].toFixed(3).replace('.', ',') + ' €' : '' };
+}
+const stopRow = (s, right) => `<div class="row" data-open="${esc(reg(s).id)}">${dotStop(s)}<div class="t">${esc(stopName(s))}${mine.favs[s.id] ? ' ★' : ''}<small>${esc([s.name ? STOP_LABEL[s.d] : '', fuelOf(s).eur && 'diésel ' + fuelOf(s).eur, fuelOf(s).hours === '24/7' ? 'abierto 24 h' : '', s.g === 2 && s.d === 'fuel' ? 'entran camiones' : '', ...stopExtras(s.tags).slice(0, 2).map(x => x.replace(/^\S+ /, ''))].filter(Boolean).join(' · '))}</small>${comment(s.id)}</div><small>${right}</small></div>`;
 const googleReviews = (p, word) => `https://www.google.com/maps/search/${encodeURIComponent(word)}/@${p.lat},${p.lng},17z?hl=es`;
 function cardStop(s) {
-  const t = s.tags, ex = stopExtras(t);
+  const t = s.tags, ex = stopExtras(t), f = fuelOf(s);
   openCard(stopName(s), `${strip(s)}<p class="mut">${STOP_LABEL[s.d]}${me ? ' · ' + fromMe(s) : ''}</p>
-    ${t.opening_hours ? `<p><b>Horario:</b> ${esc(t.opening_hours === '24/7' ? 'abierto las 24 horas' : hoursEs(t.opening_hours))}</p>` : ''}
+    ${f.eur ? `<p><b>Diésel: ${f.eur}/litro</b> <span class="mut">(precio del ${new Date(fuel.date + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })})</span></p>` : ''}
+    ${f.hours ? `<p><b>Horario:</b> ${esc(f.hours === '24/7' ? 'abierto las 24 horas' : f.hours)}</p>` : ''}
     ${ex.length ? `<div class="svc">${ex.map(x => { const [i, ...w] = x.split(' '); return `<span class="ok"><b>${i}</b>${w.join(' ')}</span>`; }).join('')}</div>` : ''}
     <div class="btns"><a class="btn pri" href="${carLink(s, stopName(s))}">Cómo llegar</a><a class="btn" href="${googleReviews(s, s.d === 'fuel' ? 'gasolinera' : 'área de servicio')}">Opiniones en Google</a></div>
     <p class="mut">${s.d === 'fuel' ? (s.g === 2 ? 'OpenStreetMap indica que entran camiones, así que la autocaravana también.' : 'Está junto a una carretera principal y no tiene límite de altura apuntado en OpenStreetMap. Mira el cartel de altura antes de entrar.') : 'En autopista, comprueba que quede en tu sentido de la marcha.'}</p>${personal(s)}`, s);
@@ -1625,7 +1701,7 @@ function cardTown(p) {
   const mix = [], used = {}; for (const o of rest) (used[o.x.g] = (used[o.x.g] || 0) + 1) <= 2 && mix.push(o);
   const plans = mk.sort((a, b) => !!isToday(b.x) - !!isToday(a.x)).map(o => placeRow(o.x, o.d)).join('') + ev.slice(0, 5).map(o => evRow(o.x)).join('');
   openCard(p.name, `<p class="mut">${esc([village ? 'Poble amb Encant' : '', p.sub].filter(Boolean).join(' · '))}${me && distKm(me, p) > .5 ? (village || p.sub ? ' · ' : '') + fromMe(p) : ''}</p>
-    <div class="btns">${goBtns(p)}</div>
+    <div class="btns">${goBtns(p)}</div>${fireBox(p)}${zbeBox(p)}
     ${inCat(p) ? `<h3>Hoy y estos días</h3>${plans || '<p class="mut">No consta ningún mercado ni evento en las próximas dos semanas.</p>'}` : '<p class="mut">Fuera de Catalunya solo hay datos de aves y áreas de autocaravana.</p>'}
     ${parkBox(p)}
     ${mix.length ? `<h3>Para pasear y comprar</h3>${mix.slice(0, 6).map(o => placeRow(o.x, o.d)).join('')}${rest.length > 6 ? `<div class="btns"><button class="btn" data-seeall="poi">Ver los ${rest.length} en el mapa</button></div>` : ''}` : ''}
@@ -1989,7 +2065,7 @@ addEventListener('online', () => famSync());
 
 // ================= Events =================
 document.addEventListener('click', async ev => {
-  const t = ev.target.closest('[data-open],[data-seen],[data-sp],[data-fav],[data-visit],[data-bike],[data-del],[data-tab],[data-sort],[data-targets],[data-share],[data-route],[data-sub],[data-pg],[data-when],[data-vc],[data-way],[data-town],[data-q],[data-idea],[data-seeall],[data-trip],[data-see],[data-again]');
+  const t = ev.target.closest('[data-open],[data-seen],[data-sp],[data-fav],[data-visit],[data-bike],[data-del],[data-tab],[data-sort],[data-targets],[data-season],[data-share],[data-route],[data-sub],[data-pg],[data-when],[data-vc],[data-way],[data-town],[data-q],[data-idea],[data-seeall],[data-trip],[data-see],[data-again]');
   if (!t) return;
   if (t.tagName === 'A') ev.preventDefault();
   const d = t.dataset;
@@ -2012,6 +2088,7 @@ document.addEventListener('click', async ev => {
   if (d.again) { closeCard(); qMode = 'bird'; return $('q').focus(); }
   if (d.sp) return showSpecies(d.sp);
   if (d.route) return bikeRoute(ents[d.route]);
+  if (d.season) return showSeason(d.season);
   if (d.targets) {
     const box = $('targetBox'); box.textContent = 'Cargando…'; t.disabled = true;
     try {
