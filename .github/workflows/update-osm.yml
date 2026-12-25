@@ -19,6 +19,10 @@ jobs:
         run: |
           mkdir -p data
           python3 tools/update_osm.py
+      - name: Download everyday services
+        timeout-minutes: 30
+        continue-on-error: true
+        run: python3 tools/update_services.py
       - name: Download places of interest and car parks
         timeout-minutes: 60
         continue-on-error: true

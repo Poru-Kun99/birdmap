@@ -40,7 +40,7 @@ KEEP_TAGS = {
     "name", "fee", "charge", "capacity", "drinking_water", "water_point",
     "sanitary_dump_station", "toilets", "shower", "power_supply", "maxstay",
     "opening_hours", "website", "wheelchair", "access", "motorhome", "caravans",
-    "tourism", "amenity", "leisure", "shelter_type",
+    "tourism", "amenity", "leisure", "shelter_type", "phone",
 }
 OUT = "data/osm-catalonia.json"
 
@@ -84,6 +84,11 @@ def main():
     items = []
     for e in elements:
         tags = e.get("tags", {})
+        for k in ("phone", "website"):
+            if not tags.get(k) and tags.get("contact:" + k):
+                tags[k] = tags["contact:" + k]
+        if not tags.get("phone") and tags.get("contact:mobile"):
+            tags["phone"] = tags["contact:mobile"]
         kind = classify(tags)
         lat = e.get("lat", e.get("center", {}).get("lat"))
         lng = e.get("lon", e.get("center", {}).get("lon"))
