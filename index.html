@@ -31,6 +31,7 @@ html{background:#1f3d2b}
 #q::placeholder{color:#ffffffb3}
 #here{position:fixed;z-index:999;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 105px);border:0;border-radius:22px;padding:11px 22px;font-size:1.05rem;background:var(--acc);color:#fff;font-weight:600;box-shadow:0 2px 8px #0005;display:none;cursor:pointer}
 #here.on{display:block}
+.pv{position:fixed;z-index:450;width:0;height:0;pointer-events:none}.pv[hidden]{display:none}.pv i{position:absolute;transform:translate(-50%,-50%);border-radius:50%}.pv i:first-child{border:2.5px dashed #1a73e8}.pv i+i{width:12px;height:12px;background:#1a73e8;border:2px solid #fff}.pv .pvLbl{position:absolute;left:0}
 .pvLbl{background:#1a73e8;color:#fff;font-weight:700;font-size:.8rem;border-radius:10px;padding:2px 8px;white-space:nowrap;box-shadow:0 1px 4px #0005;transform:translate(-50%,-50%);display:inline-block}
 #chip{position:fixed;z-index:999;left:10px;top:calc(env(safe-area-inset-top) + 110px);background:var(--sp);color:#fff;border-radius:18px;padding:7px 12px;font-weight:600;display:none;gap:8px;align-items:center;box-shadow:0 2px 8px #0005;cursor:pointer}
 #chip.on{display:flex}
@@ -74,6 +75,7 @@ body.placing #cross{display:block}
 </head>
 <body>
 <div id="map"></div>
+<div class="pv" id="pv" hidden><i></i><i></i><span class="pvLbl"></span></div>
 
 <style>
 .mk{display:grid;place-items:center;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 5px #0007;position:relative}
@@ -425,6 +427,29 @@ function mkIcon(color, glyph, size, { sq = false, star = false, mark = '', fav =
     html: `<div class="mk${sq ? ' sq' : ''}${fav ? ' fav' : ''}" style="background:${color};width:${size}px;height:${size}px">${svg(glyph)}${fav ? '<u>★</u>' : ''}${star ? `<b>${svg(G.star)}</b>` : ''}${mark ? `<i>${mark}</i>` : ''}${park ? `<s class="g${park}">P</s>` : ''}</div>`
   });
 }
+// The icon is only built when its marker is about to be shown: most of them never are
+const LazyIcon = L.DivIcon.extend({
+  initialize(make) { this.make = make; L.Util.setOptions(this, { className: '' }); },
+  createIcon(old) { if (this.make) { L.Util.extend(this.options, this.make().options); this.make = null; } return L.DivIcon.prototype.createIcon.call(this, old); }
+});
+const lazy = make => new LazyIcon(make);
+// Layer group that keeps on the map only the markers on screen (plus a margin), the way big map apps do
+const ViewGroup = L.LayerGroup.extend({
+  onAdd(m) { m.on('moveend', this.cull, this); this.cull(); },
+  onRemove(m) { m.off('moveend', this.cull, this); L.LayerGroup.prototype.onRemove.call(this, m); },
+  addLayer(l) { this._layers[this.getLayerId(l)] = l; if (this._map && this._map.getBounds().pad(.6).contains(l.getLatLng())) this._map.addLayer(l); return this; },
+  cull() {
+    const m = this._map, b = m && m.getBounds().pad(.6); if (!m) return;
+    for (const l of Object.values(this._layers)) { const on = b.contains(l.getLatLng()); if (on !== m.hasLayer(l)) on ? m.addLayer(l) : m.removeLayer(l); }
+  }
+});
+// Dashed ring made of points: Leaflet cuts it to the screen. A real circle is drawn whole, and up close it measures
+// tens of thousands of pixels: repainting its dashes on every frame was what made the map stutter
+function ring(lat, lng, km, opt) {
+  const pts = [], k = Math.cos(lat * Math.PI / 180);
+  for (let i = 0; i <= 180; i++) { const a = i * Math.PI / 90; pts.push([lat + km / 111.32 * Math.sin(a), lng + km / (111.32 * k) * Math.cos(a)]); }
+  return L.polyline(pts, { interactive: false, smoothFactor: 0, ...opt });
+}
 const hotIcon = (h, rare) => {
   const lv = level(h), size = 30 + Math.min(h.species || 0, 300) / 30;
   return mkIcon(ACT_COLORS[lv], G.bird, Math.round(size), { star: rare, mark: mine.visited[h.id] ? '✓' : '', fav: !!mine.favs[h.id], park: parkMark(h) });
@@ -432,11 +457,11 @@ const hotIcon = (h, rare) => {
 
 // ================= Map =================
 const last = LS.get('lastCenter', { lat: 41.39, lng: 2.17 });
-const map = L.map('map', { zoomControl: false, tapHold: true }).setView([last.lat, last.lng], 11);
+const map = L.map('map', { zoomControl: false, tapHold: true, markerZoomAnimation: true }).setView([last.lat, last.lng], 11);
 const bases = {
-  'Mapa': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, crossOrigin: true, attribution: '© OpenStreetMap · aves © eBird' }),
-  'Relieve (bici)': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, crossOrigin: true, attribution: '© OpenTopoMap (CC-BY-SA) · © OpenStreetMap · aves © eBird' }),
-  'Satélite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, crossOrigin: true, attribution: 'Imágenes © Esri · aves © eBird' })
+  'Mapa': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, crossOrigin: true, updateWhenZooming: false, attribution: '© OpenStreetMap · aves © eBird' }),
+  'Relieve (bici)': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, crossOrigin: true, updateWhenZooming: false, attribution: '© OpenTopoMap (CC-BY-SA) · © OpenStreetMap · aves © eBird' }),
+  'Satélite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, crossOrigin: true, updateWhenZooming: false, attribution: 'Imágenes © Esri · aves © eBird' })
 };
 let baseName = bases[LS.get('base', 'Mapa')] ? LS.get('base', 'Mapa') : 'Mapa';
 bases[baseName].addTo(map);
@@ -451,19 +476,19 @@ const clusterIcon = c => {
   return L.divIcon({ className: '', iconSize: [s, s], html: `<div class="cl" style="width:${s}px;height:${s}px;background:${ACT_COLORS[lv]}">${n}</div>` });
 };
 const L_ = {
-  hot: L.markerClusterGroup({ maxClusterRadius: 50, disableClusteringAtZoom: 13, showCoverageOnHover: false, iconCreateFunction: clusterIcon }).addTo(map),
-  rare: L.layerGroup().addTo(map),
-  vans: L.layerGroup().addTo(map),
-  camps: L.layerGroup().addTo(map),
-  dumps: L.layerGroup(),
-  hides: L.layerGroup().addTo(map),
-  mine: L.layerGroup().addTo(map),
+  hot: L.markerClusterGroup({ maxClusterRadius: 50, animate: false, disableClusteringAtZoom: 13, showCoverageOnHover: false, iconCreateFunction: clusterIcon }).addTo(map),
+  rare: new ViewGroup().addTo(map),
+  vans: new ViewGroup().addTo(map),
+  camps: new ViewGroup().addTo(map),
+  dumps: new ViewGroup(),
+  hides: new ViewGroup().addTo(map),
+  mine: new ViewGroup().addTo(map),
   sp: L.layerGroup().addTo(map),
   bike: L.layerGroup().addTo(map),
   areas: L.layerGroup(),
-  poi: L.markerClusterGroup({ maxClusterRadius: 44, showCoverageOnHover: false, iconCreateFunction: c => L.divIcon({ className: '', iconSize: [38, 38], html: '<div class="clp">' + c.getChildCount() + '</div>' }) }).addTo(map),
-  ev: L.layerGroup().addTo(map),
-  stops: L.markerClusterGroup({ maxClusterRadius: 44, disableClusteringAtZoom: 13, showCoverageOnHover: false, iconCreateFunction: c => L.divIcon({ className: '', iconSize: [34, 34], html: '<div class="clp" style="background:#0e7490;border-radius:10px;width:34px;height:34px">' + c.getChildCount() + '</div>' }) }),
+  poi: L.markerClusterGroup({ maxClusterRadius: 44, animate: false, showCoverageOnHover: false, iconCreateFunction: c => L.divIcon({ className: '', iconSize: [38, 38], html: '<div class="clp">' + c.getChildCount() + '</div>' }) }).addTo(map),
+  ev: L.markerClusterGroup({ maxClusterRadius: 30, showCoverageOnHover: false, animate: false, iconCreateFunction: c => L.divIcon({ className: '', iconSize: [36, 36], iconAnchor: [18, 50], html: '<div class="clp" style="background:' + EV_COL + ';border-radius:10px;width:36px;height:36px">' + c.getChildCount() + '</div>' }) }).addTo(map),
+  stops: L.markerClusterGroup({ maxClusterRadius: 44, animate: false, disableClusteringAtZoom: 13, showCoverageOnHover: false, iconCreateFunction: c => L.divIcon({ className: '', iconSize: [34, 34], html: '<div class="clp" style="background:#0e7490;border-radius:10px;width:34px;height:34px">' + c.getChildCount() + '</div>' }) }),
   park: L.layerGroup().addTo(map)
 };
 // Layer names carry the same icon the layer shows on the map
@@ -519,7 +544,7 @@ function drawAreas() {
   L_.areas.clearLayers();
   zones.forEach((a, i) => {
     const last = i === zones.length - 1;
-    L.circle([a.lat, a.lng], { radius: a.r * 1000, color: '#1f7a4d', weight: last ? 3 : 2, opacity: last ? .85 : .55, dashArray: '10 8', fill: true, fillOpacity: last ? .05 : .02, interactive: false }).addTo(L_.areas);
+    ring(a.lat, a.lng, a.r, { color: '#1f7a4d', weight: last ? 3 : 2, opacity: last ? .85 : .55, dashArray: '10 8' }).addTo(L_.areas);
   });
 }
 function checkHere() { $('here').classList.add('on'); updatePreview(); }
@@ -547,19 +572,22 @@ function centerOn(ll, zoom) {
   map.panBy(map.getSize().divideBy(2).subtract(v), { animate: false });
 }
 // Preview of what "Buscar aquí" will search: blue dashed circle with its size in km
-const preview = L.layerGroup().addTo(map);
-function updatePreview() {
-  const p = viewPoint(), mapTop = $('map').getBoundingClientRect().top;
+// It never moves on the screen, so it is a plain element over the map: dragging costs nothing
+function updatePreview(moving) {
+  const p = viewPoint(), mapTop = $('map').getBoundingClientRect().top, el = $('pv');
   $('cross').style.left = p.x + 'px'; $('cross').style.top = (mapTop + p.y) + 'px';
-  preview.clearLayers();
-  const c = viewCenter(), r = searchR(), z = zones[zones.length - 1];
-  if (z && distKm(z, c) < z.r * 0.05 && Math.abs(z.r - r) < 1) return; // same as the last search: nothing new to show
-  L.circle(c, { radius: r * 1000, color: '#1a73e8', weight: 2.5, dashArray: '4 6', fill: false, interactive: false }).addTo(preview);
-  L.circleMarker(c, { radius: 4, color: '#fff', weight: 2, fillColor: '#1a73e8', fillOpacity: 1, interactive: false }).addTo(preview);
-  const top = L.latLng(c.lat + r / 111.32, c.lng);
-  L.marker(top, { interactive: false, keyboard: false, icon: L.divIcon({ className: '', iconSize: null, html: `<span class="pvLbl">${r} km</span>` }) }).addTo(preview);
+  const c = map.containerPointToLatLng(p), r = searchR(), z = zones[zones.length - 1];
+  el.hidden = moving !== true && !!z && distKm(z, c) < z.r * 0.05 && Math.abs(z.r - r) < 1; // same as the last search: nothing new to show
+  if (el.hidden) return;
+  const px = r * 1000 / (map.distance(c, map.containerPointToLatLng(p.add([100, 0]))) / 100);
+  el.style.cssText = `left:${p.x}px;top:${mapTop + p.y}px`;
+  // Much bigger than the screen (fixed radius and a close zoom): only the centre dot
+  const o = el.firstElementChild; o.style.display = px > 1500 ? 'none' : ''; o.style.width = o.style.height = 2 * px + 'px';
+  el.lastElementChild.style.top = -px + 'px'; el.lastElementChild.style.display = o.style.display; el.lastElementChild.textContent = r + ' km';
 }
-map.on('move zoom', updatePreview);
+map.on('zoomend moveend', updatePreview);
+map.on('zoomstart', () => { $('pv').hidden = true; });
+map.on('dragstart', () => updatePreview(true));
 $('sheet').addEventListener('transitionend', updatePreview);
 addEventListener('resize', updatePreview);
 
@@ -591,7 +619,8 @@ function drawMe() {
   if (!me) return;
   if (!meMarker) meMarker = L.marker([me.lat, me.lng], { icon: L.divIcon({ className: '', iconSize: [18, 18], html: '<div class="me"></div>' }), zIndexOffset: 1000, interactive: false }).addTo(map);
   else meMarker.setLatLng([me.lat, me.lng]);
-  renderHome(); if (pendingHere) goHere();
+  if (!$('home').hidden) renderHome();
+  if (pendingHere) goHere();
 }
 let locErr = 0, locating = false;   // locErr: 1 = the iPhone refuses, 2 or 3 = allowed but no position found
 function locate(andSearch) {
@@ -766,7 +795,11 @@ async function loadActivity(c) {
   const todo = [...new Set([...near30, ...visible])].filter(stale);
   if (!todo.length) return;
   await pool(todo, 4, h => fetchRecent(h.id));
-  drawHotspots(); renderNear();
+  // Only the sites with fresh figures change their icon; rebuilding all of them made the map jump a second after every move
+  const rl = rareLocs();
+  for (const h of todo) { const m = hotMk[h.id]; if (m) { m.options.level = level(h); m.setIcon(lazy(() => hotIcon(h, rl.has(h.id)))); } }
+  L_.hot.refreshClusters(todo.map(h => hotMk[h.id]).filter(Boolean));
+  renderNear();
 }
 
 async function search(c, r, name = '') {
@@ -810,12 +843,13 @@ async function search(c, r, name = '') {
 // Favoritos tab: only the saved places are drawn, wherever they are
 let favOnly = 0;
 const pick = (arr, ...kinds) => favOnly ? Object.values(mine.favs).filter(f => kinds.includes(f.kind)).map(f => ents[f.id] || reg({ ...f })) : arr;
+let hotMk = {};
 function drawHotspots() {
-  L_.hot.clearLayers();
+  L_.hot.clearLayers(); hotMk = {};
   const rl = rareLocs();
   L_.hot.addLayers(pick(data.hotspots, 'hot').map(h => {
     reg(h);
-    const m = L.marker([h.lat, h.lng], { icon: hotIcon(h, rl.has(h.id)), level: level(h) });
+    const m = hotMk[h.id] = L.marker([h.lat, h.lng], { icon: lazy(() => hotIcon(h, rl.has(h.id))), level: level(h) });
     m.on('click', () => openEnt(h.id));
     return m;
   }));
@@ -825,19 +859,19 @@ function drawRest() {
   for (const k of ['rare', 'vans', 'camps', 'dumps', 'hides', 'mine']) L_[k].clearLayers();
   for (const o of favOnly ? [] : data.notable) {
     reg(o);
-    L.marker([o.lat, o.lng], { icon: mkIcon('var(--gold)', G.star, 28, { park: parkMark(o) }), zIndexOffset: 500 }).on('click', () => openEnt(o.id)).addTo(L_.rare);
+    L.marker([o.lat, o.lng], { icon: lazy(() => mkIcon('var(--gold)', G.star, 28, { park: parkMark(o) })), zIndexOffset: 500 }).on('click', () => openEnt(o.id)).addTo(L_.rare);
   }
   for (const v of pick(data.vans, 'van')) {
     reg(v);
-    L.marker([v.lat, v.lng], { icon: mkIcon('#2b6cb0', G.van('#2b6cb0'), 34, { sq: true, mark: mine.visited[v.id] ? '✓' : '', fav: !!mine.favs[v.id] }) }).on('click', () => openEnt(v.id)).addTo(L_.vans);
+    L.marker([v.lat, v.lng], { icon: lazy(() => mkIcon('#2b6cb0', G.van('#2b6cb0'), 34, { sq: true, mark: mine.visited[v.id] ? '✓' : '', fav: !!mine.favs[v.id] })) }).on('click', () => openEnt(v.id)).addTo(L_.vans);
   }
-  for (const p of pick(data.camps || [], 'camp')) { reg(p); L.marker([p.lat, p.lng], { icon: mkIcon('#0f766e', G.tent, 32, { sq: true, mark: mine.visited[p.id] ? '✓' : '', fav: !!mine.favs[p.id] }) }).on('click', () => openEnt(p.id)).addTo(L_.camps); }
-  for (const d of pick(data.dumps, 'dump')) { reg(d); L.marker([d.lat, d.lng], { icon: mkIcon('#5a67d8', G.drop, 26, { fav: !!mine.favs[d.id] }) }).on('click', () => openEnt(d.id)).addTo(L_.dumps); }
-  for (const h of pick(data.hides, 'hide')) { reg(h); L.marker([h.lat, h.lng], { icon: mkIcon('#8a5a2b', G.bino, 28, { fav: !!mine.favs[h.id], park: parkMark(h) }) }).on('click', () => openEnt(h.id)).addTo(L_.hides); }
+  for (const p of pick(data.camps || [], 'camp')) { reg(p); L.marker([p.lat, p.lng], { icon: lazy(() => mkIcon('#0f766e', G.tent, 32, { sq: true, mark: mine.visited[p.id] ? '✓' : '', fav: !!mine.favs[p.id] })) }).on('click', () => openEnt(p.id)).addTo(L_.camps); }
+  for (const d of pick(data.dumps, 'dump')) { reg(d); L.marker([d.lat, d.lng], { icon: lazy(() => mkIcon('#5a67d8', G.drop, 26, { fav: !!mine.favs[d.id] })) }).on('click', () => openEnt(d.id)).addTo(L_.dumps); }
+  for (const h of pick(data.hides, 'hide')) { reg(h); L.marker([h.lat, h.lng], { icon: lazy(() => mkIcon('#8a5a2b', G.bino, 28, { fav: !!mine.favs[h.id], park: parkMark(h) })) }).on('click', () => openEnt(h.id)).addTo(L_.hides); }
   for (const c of mine.custom) {
     if (favOnly && !mine.favs[c.id]) continue;
     reg(c);
-    L.marker([c.lat, c.lng], { icon: mkIcon('#1f7a4d', c.type === 'van' ? G.van('#1f7a4d') : G.flag, 32, { sq: c.type === 'van', fav: !!mine.favs[c.id], park: c.type === 'van' ? 0 : parkMark(c) }) }).on('click', () => openEnt(c.id)).addTo(L_.mine);
+    L.marker([c.lat, c.lng], { icon: lazy(() => mkIcon('#1f7a4d', c.type === 'van' ? G.van('#1f7a4d') : G.flag, 32, { sq: c.type === 'van', fav: !!mine.favs[c.id], park: c.type === 'van' ? 0 : parkMark(c) })) }).on('click', () => openEnt(c.id)).addTo(L_.mine);
   }
 }
 function refreshUI() { drawHotspots(); drawRest(); renderNear(); renderPoi(); renderEv(); renderVan(); renderRare(); renderSpp(); renderMine(); if (!$('home').hidden) renderDay(); }
@@ -1332,12 +1366,13 @@ const thumbIO = new IntersectionObserver(es => es.forEach(e => {
   if (!f) { thumbQ.push(el); return pumpThumbs(); }
   const im = new Image(); im.onload = () => { el.dataset.by = 'Wikimedia Commons'; setThumb(el, { s: im.src, b: commons(f, 1280) }); }; im.src = commons(f, 250);
 }), { rootMargin: '300px' });
-new MutationObserver(() => document.querySelectorAll('.sth:not([data-w])').forEach(el => {
+const thumbMO = new MutationObserver(() => document.querySelectorAll('.sth:not([data-w])').forEach(el => {
   el.dataset.w = 1;
   if (el.dataset.file) return thumbIO.observe(el);
   const p = thumbs[el.dataset.th];
   if (p) setThumb(el, p); else if (p !== null) thumbIO.observe(el);
-})).observe(document.body, { childList: true, subtree: true });
+}));
+for (const id of ['sheet', 'card', 'qp', 'home']) thumbMO.observe($(id), { childList: true, subtree: true });   // not the map: its markers change all the time
 // Tapping a list photo enlarges it (and does not open the row)
 document.addEventListener('click', ev => {
   const t = ev.target.closest('.sth.ok'); if (!t || t.closest('#qp')) return;
@@ -1414,7 +1449,7 @@ async function bikeRoute(e) {
 // ================= Bike radius =================
 function bikeRadius(e, km) {
   L_.bike.clearLayers();
-  L.circle([e.lat, e.lng], { radius: km * 1000, color: '#1f7a4d', weight: 2, dashArray: '6 6', fillOpacity: .06 }).addTo(L_.bike);
+  ring(e.lat, e.lng, km, { color: '#1f7a4d', weight: 2, dashArray: '6 6' }).addTo(L_.bike);
   const inside = data.hotspots.map(h => ({ h, d: distKm(e, h) })).filter(o => o.d <= km)
     .sort((a, b) => (activity[b.h.id]?.n ?? -1) - (activity[a.h.id]?.n ?? -1) || b.h.species - a.h.species).slice(0, 15);
   $('bikeBox').innerHTML = `<p class="mut">${inside.length} sitios de aves a menos de ${km} km en línea recta (por carretera será algo más). Los más activos primero:</p>` +
@@ -1759,17 +1794,28 @@ function cardEvent(e) {
 }
 
 // ---- Drawing and lists
+// True when a layer would be drawn exactly as it already is (each search asks for it twice)
+const drawn = {};
+function unchanged(key, list) {
+  const sig = [parksReady, Object.keys(mine.favs), Object.keys(mine.visited), list.map(e => e.id)].join('|');
+  if (drawn[key] === sig) return true;
+  drawn[key] = sig; return false;
+}
 function drawPoi() {
+  const all = poiList(); if (unchanged('poi', all)) return;
   L_.poi.clearLayers();
-  L_.poi.addLayers(poiList().map(p => L.marker([p.lat, p.lng], { icon: mkIcon(POI_COL, poiGlyph(p), p.d === 'village' ? 36 : 30, { mark: mine.visited[p.id] ? '✓' : '', fav: !!mine.favs[p.id], park: parkMark(p) }) }).on('click', () => openEnt(reg(p).id))));
+  L_.poi.addLayers(all.map(p => L.marker([p.lat, p.lng], { icon: lazy(() => mkIcon(POI_COL, poiGlyph(p), p.d === 'village' ? 36 : 30, { mark: mine.visited[p.id] ? '✓' : '', fav: !!mine.favs[p.id], park: parkMark(p) })) }).on('click', () => openEnt(reg(p).id))));
 }
 function drawEv() {
+  const all = evLists().flat(); if (unchanged('ev', all)) return;
   L_.ev.clearLayers();
-  for (const e of evLists().flat()) {
-    const icon = mkIcon(EV_COL, e.src === 'nature' ? G.leaf : G.cal, 36, { sq: true, fav: !!mine.favs[e.id], park: parkMark(e) });
+  const list = all.map(e => {
+    const icon = lazy(() => { const icon = mkIcon(EV_COL, e.src === 'nature' ? G.leaf : G.cal, 36, { sq: true, fav: !!mine.favs[e.id], park: parkMark(e) });
     icon.options.iconAnchor = [18, 50];   // sits above the point, so it does not hide the village icon under it
-    L.marker([e.lat, e.lng], { icon, zIndexOffset: 400 }).on('click', () => openEnt(reg(e).id)).addTo(L_.ev);
-  }
+      return icon; });
+    return L.marker([e.lat, e.lng], { icon, zIndexOffset: 400 }).on('click', () => openEnt(reg(e).id));
+  });
+  L_.ev.addLayers(list);
 }
 // Lists show what is around: places left from an old search far away only appear when there is nothing nearer
 const closeBy = rows => rows[0]?.d <= 40 ? rows.filter(o => o.d <= 40) : rows;
@@ -1882,8 +1928,9 @@ function stopExtras(t) {
 const stopIcon = s => mkIcon(STOP_COL, s.d === 'fuel' ? G.fuel : G.rest, s.d === 'fuel' ? 26 : 30, { sq: true, fav: !!mine.favs[s.id] });
 const stopList = () => favOnly ? Object.values(mine.favs).filter(f => f.kind === 'stop') : stops.filter(inZones);
 function drawStops() {
+  const all = stopList(); if (unchanged('stops', all)) return;
   L_.stops.clearLayers();
-  L_.stops.addLayers(stopList().map(s => L.marker([s.lat, s.lng], { icon: stopIcon(s) }).on('click', () => openEnt(reg(s).id))));
+  L_.stops.addLayers(all.map(s => L.marker([s.lat, s.lng], { icon: lazy(() => stopIcon(s)) }).on('click', () => openEnt(reg(s).id))));
 }
 // Diesel price and opening hours (official figures, refreshed every day). A price older than 4 days is not shown
 let fuel = { date: '', items: {} };
