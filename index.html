@@ -159,6 +159,7 @@ body.placing #cross{display:block}
 .tick{border:2px solid var(--line);border-radius:50%;width:30px;height:30px;background:none;flex:none;font-weight:900;color:#fff;cursor:pointer}
 .tick.on{background:var(--acc);border-color:var(--acc)}
 .badge{display:inline-block;border-radius:6px;padding:1px 6px;font-size:.72rem;font-weight:800;vertical-align:1px;margin-left:4px}
+.rr:empty{display:none}small .rr{margin:0 6px 0 0;font-size:.8rem}.r1{background:light-dark(#e3f4e9,#12351f);color:light-dark(#14613a,#9fe0b8)}.r2{background:light-dark(#e4eefb,#14294a);color:light-dark(#1d4f91,#a9cbff)}.r3{background:light-dark(#ffe9d1,#432706);color:light-dark(#8a4300,#ffc48a)}.r4{background:light-dark(#fbdfe6,#4a1424);color:light-dark(#9c1740,#ffb0c4)}
 .b-new{background:light-dark(#e6f5ec,#12351f);color:light-dark(#126b3c,#9fe0b8)}.b-rare{background:light-dark(#fff2cc,#3a2f0c);color:light-dark(#7a5800,#f5dc97)}.b-unrev{background:var(--bg2);color:var(--mut)}
 .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:.78rem;color:var(--mut);padding:4px 0 6px}
 .legend span{display:flex;align-items:center;gap:4px}.legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
@@ -300,7 +301,7 @@ label.l{display:block;font-weight:600;margin:10px 0 4px}
       <input type="file" id="loadBackup" accept=".json,application/json" hidden>
       <p class="hint">Guarda tus favoritos, notas y sitios en un archivo; útil antes de cambiar de móvil o de volver a instalar la app.</p>
       <p class="hint" id="dataState"></p>
-      <p class="hint">Precios del diésel: Ministerio para la Transición Ecológica (Geoportal de Gasolineras), a través de <a href="https://github.com/PabloTheBlink/datos-abiertos-espana">datos-abiertos-espana</a> y <a href="https://preciosgasolina.es/datos/">Gasolina hoy</a> (CC BY 4.0). Riesgo de incendio: Pla Alfa, Agents Rurals, Generalitat de Catalunya. Carreteras: Servei Català de Trànsit. Fotos: Wikimedia Commons y Wikipedia; toca una foto para ver su autor.</p>
+      <p class="hint">Rareza de las aves: eBird (Cornell Lab of Ornithology) a través de <a href="https://www.gbif.org/dataset/4fa7b334-ce0d-4e88-aaae-2e0c138d049e">GBIF</a>, CC BY 4.0. Precios del diésel: Ministerio para la Transición Ecológica (Geoportal de Gasolineras), a través de <a href="https://github.com/PabloTheBlink/datos-abiertos-espana">datos-abiertos-espana</a> y <a href="https://preciosgasolina.es/datos/">Gasolina hoy</a> (CC BY 4.0). Riesgo de incendio: Pla Alfa, Agents Rurals, Generalitat de Catalunya. Carreteras: Servei Català de Trànsit. Fotos: Wikimedia Commons y Wikipedia; toca una foto para ver su autor.</p>
     </details>
     <div class="act"><button type="button" id="cancel">Cancelar</button><button id="save">Guardar</button></div>
   </form>
@@ -737,6 +738,62 @@ async function fetchRecent(locId) {
   activity[locId] = { n: j.length, t: Date.now() }; LS.set('activity', activity);
   return j;
 }
+// ---- How common each bird is here at this time of the year
+// eBird observations published by GBIF (CC BY 4.0): how many times each species was noted around a point in these months
+// over the last ten years. One request per place, kept for a month, so it also works later without coverage
+const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const freqMonths = (d = new Date()) => { const m = d.getMonth() + 1; return d.getDate() <= 10 ? [(m + 10) % 12 + 1, m] : d.getDate() >= 21 ? [m, m % 12 + 1] : [m]; };
+const freqWhen = f => f.m.map(m => MONTHS[m - 1]).join(' y ');
+const freqBusy = {};
+async function getFreq(lat, lng) {
+  const m = freqMonths(), r5 = x => (Math.round(x * 20) / 20).toFixed(2), key = [r5(lat), r5(lng), m].join('/'), all = LS.get('freq', {});
+  if (all[key] && Date.now() - all[key].t < 30 * 864e5) return all[key];
+  return freqBusy[key] ||= (async () => {
+    try {
+      const y = new Date().getFullYear(); let out = null;
+      // Few visits say little: look further away until there are enough
+      for (const km of [10, 25, 50]) {
+        const u = `https://api.gbif.org/v1/occurrence/search?datasetKey=4fa7b334-ce0d-4e88-aaae-2e0c138d049e&geoDistance=${r5(lat)},${r5(lng)},${km}km&${m.map(x => 'month=' + x).join('&')}&year=${y - 10},${y}&limit=0&facet=verbatimScientificName&facetLimit=700`;
+        const r = await fetch(u); if (!r.ok) throw new Error('GBIF ' + r.status);
+        const j = await r.json(), c = {};
+        for (const x of j.facets?.[0]?.counts || []) c[x.name.toLowerCase()] = x.count;
+        // Number of checklists: not published, so it is worked out from the most noted birds, which appear in about two out of three
+        const top = Object.values(c).sort((a, b) => b - a).slice(0, 5);
+        out = { t: Date.now(), lat, lng, m, km, n: j.count, lists: Math.round(top.reduce((a, b) => a + b, 0) / 5 / .65), c };
+        if (j.count >= 1500) break;
+      }
+      if (out.n < 400) out.c = null;   // not enough to say anything
+      const keep = Object.entries({ ...LS.get('freq', {}), [key]: out }).sort((a, b) => b[1].t - a[1].t).slice(0, 15);
+      LS.set('freq', Object.fromEntries(keep)); return out;
+    } catch (err) {
+      // Without coverage: the nearest place already known for the same months
+      const near = Object.values(all).filter(f => String(f.m) === String(m)).sort((a, b) => distKm(a, { lat, lng }) - distKm(b, { lat, lng }))[0];
+      if (near && distKm(near, { lat, lng }) < 25) return near;
+      throw err;
+    } finally { delete freqBusy[key]; }
+  })();
+}
+// [css class, label, share of checklists]. 6 % is the line eBird itself draws between common and infrequent
+function rarity(sci, f) {
+  const k = String(sci || '').toLowerCase().replace(/\s*[([].*$/, '').trim();
+  if (!f?.c || !/^[a-z]+ [a-z-]+$/.test(k) || / sp$/.test(k)) return null;
+  const n = f.c[k];
+  // Missing, but the same species name exists under another genus: it was renamed, so nothing is said
+  if (!n) { const e = new RegExp(' ' + k.split(' ')[1].slice(0, -2) + '[a-z]{0,3}$'); if (Object.keys(f.c).some(x => e.test(x))) return null; }
+  const p = (n || 0) / f.lists;
+  return p >= .3 ? ['r1', 'Muy común', p] : p >= .06 ? ['r2', 'Común', p] : p >= .01 ? ['r3', 'Poco común', p] : ['r4', 'Raro', p];
+}
+const rr = sci => `<span class="badge rr" data-rr="${esc(sci)}"></span>`;
+const RARE = '<span class="badge b-rare">RAREZA</span>';
+const freqNote = '<p class="mut" data-rrnote hidden></p>';
+function fillRarity(box, p) {
+  if (!box || !p) return;
+  return getFreq(p.lat, p.lng).then(f => {
+    if (!f.c) return;
+    box.querySelectorAll('[data-rr]').forEach(el => { const r = rarity(el.dataset.rr, f); if (r) { el.className = 'badge rr ' + r[0]; el.textContent = r[1]; } });
+    const note = box.querySelector('[data-rrnote]'); if (note) { note.hidden = false; note.textContent = `Cómo de habitual es verlo en ${freqWhen(f)}, a menos de ${f.km} km de aquí.`; }
+  }).catch(() => {});   // no figures: the list stays as it was
+}
 // What was seen here on the same dates of the last three years: on how many days with visits each species was noted
 const seasonDays = () => {
   const out = [], now = new Date();
@@ -784,7 +841,8 @@ async function showSeason(id) {
     const often = s.visits >= 5 ? s.top.filter(x => x[3] >= Math.max(2, s.visits * .15)) : s.top;
     box.innerHTML = !s.visits ? '<p class="mut">Nadie apuntó aves por aquí en estas fechas en los últimos tres años.</p>'
       : `<p class="mut">${s.visits === 1 ? 'Solo hay 1 día con visitas' : (s.visits < 5 ? 'Hay pocos datos: ' : '') + s.visits + ' días con visitas'} alrededor de estas fechas, en los últimos tres años${s.near ? ', contando los sitios de aves a menos de ' + s.near + ' km' : ''}.</p>` +
-        often.map(([c, n, sci, k]) => `<div class="row">${thumb(sci)}<div class="t" data-sp="${esc(c)}">${esc(n)}<small>${s.visits < 5 ? (k === 1 ? 'vista 1 día' : `vista ${k} días`) : `vista ${k} de los ${s.visits} días`}</small></div></div>`).join('');
+        often.map(([c, n, sci, k]) => `<div class="row">${thumb(sci)}<div class="t" data-sp="${esc(c)}">${esc(n)}<small>${rr(sci)}${s.visits < 5 ? (k === 1 ? 'vista 1 día' : `vista ${k} días`) : `vista ${k} de los ${s.visits} días`}</small></div></div>`).join('');
+    fillRarity(box, e);
   } catch (err) { if (cardEnt === e) box.innerHTML = `<p class="mut">${esc(err.message)}</p><div class="btns"><button class="btn" data-season="${esc(id)}">Probar otra vez</button></div>`; }
 }
 // Recent species counts for the nearest hotspots (one call each, cached 6 h)
@@ -830,7 +888,7 @@ async function search(c, r, name = '') {
   refreshUI();
   if (seq === searchSeq) status(`${data.hotspots.length} sitios de aves · ${data.notable.length} rarezas · buscando áreas de autocaravana…`, 0);
   if (cfg.key) fetchToday(c).then(t => { data.today = t; if (sortMode === 'today') renderNear(); }).catch(() => {});
-  loadActivity(c);
+  loadActivity(c); getFreq(c.lat, c.lng).catch(() => {});
   await osmP;
   mergeZones(); saveZones();
   // The merged lists live in "zones"; lastData keeps only the small per-search extras
@@ -931,9 +989,11 @@ function renderSpp() {
   const f = $('sppFilter').value.trim().toLowerCase();
   const list = data.species.filter(s => !f || s.name.toLowerCase().includes(f) || s.sci.toLowerCase().includes(f));
   $('tSpp').textContent = data.species.length ? `(${data.species.length})` : '';
-  $('lSpp').innerHTML = list.map(s => `<div class="row">${thumb(s.sci)}
-    <div class="t" data-sp="${esc(s.code)}">${esc(s.name)}<small><i>${esc(s.sci)}</i> · ${esc(s.place)} · ${fmtAgo(s.date)}</small></div></div>`).join('')
+  const rs = new Set(data.notable.map(o => o.code));
+  $('lSpp').innerHTML = (list.length ? freqNote : '') + list.map(s => `<div class="row">${thumb(s.sci)}
+    <div class="t" data-sp="${esc(s.code)}">${esc(s.name)}${rs.has(s.code) ? RARE : ''}<small>${rs.has(s.code) ? '' : rr(s.sci)}<i>${esc(s.sci)}</i> · ${esc(s.place)} · ${fmtAgo(s.date)}</small></div></div>`).join('')
     || '<p class="mut">Nada que mostrar.</p>';
+  if (list.length) fillRarity($('lSpp'), data.center);
 }
 function renderMine() {
   const r = ref(), favs = Object.values(mine.favs);
@@ -1098,9 +1158,10 @@ function cardHot(h) {
     $('actN').textContent = obs.length; drawHotspotsSoon();
     const rs = new Set(rares.map(o => o.code));
     $('recentBox').className = '';
-    $('recentBox').innerHTML = obs.length ? `<p class="mut">${obs.length} especies</p>` + obs.map(o => `<div class="row">${thumb(o.sciName)}
-      <div class="t" data-sp="${esc(o.speciesCode)}">${esc(o.comName)}${rs.has(o.speciesCode) ? '<span class="badge b-rare">RAREZA</span>' : ''}
-      <small>${o.howMany ? esc(o.howMany) + ' ej. · ' : ''}${fmtAgo(o.obsDt)}</small></div></div>`).join('') : '<p class="mut">Nadie ha apuntado nada estos días.</p>';
+    $('recentBox').innerHTML = obs.length ? `<p class="mut">${obs.length} especies</p>${freqNote}` + obs.map(o => `<div class="row">${thumb(o.sciName)}
+      <div class="t" data-sp="${esc(o.speciesCode)}">${esc(o.comName)}${rs.has(o.speciesCode) ? RARE : ''}
+      <small>${rs.has(o.speciesCode) ? '' : rr(o.sciName)}${o.howMany ? esc(o.howMany) + ' ej. · ' : ''}${fmtAgo(o.obsDt)}</small></div></div>`).join('') : '<p class="mut">Nadie ha apuntado nada estos días.</p>';
+    fillRarity($('recentBox'), h);
   }).catch(err => { if (cardEnt === h) $('recentBox').textContent = err.message; });
 }
 let hsTimer; const drawHotspotsSoon = () => { clearTimeout(hsTimer); hsTimer = setTimeout(drawHotspots, 800); };
@@ -1115,11 +1176,15 @@ function cardVan(v) {
 }
 function cardObs(o) {
   openCard(o.name, `<div class="photo" data-phs data-photo="${esc(o.sci)}"></div>
-    <p><i>${esc(o.sci)}</i>${o.rare ? ' <span class="badge b-rare">RAREZA</span>' : ''}${o.reviewed === false ? ' <span class="badge b-unrev">sin revisar</span>' : ''}</p>
+    <p><i>${esc(o.sci)}</i>${o.rare ? ' ' + RARE : ''}${o.reviewed === false ? ' <span class="badge b-unrev">sin revisar</span>' : ''}</p>
     <div class="facts"><div><b>${esc(o.count || '–')}</b><span>ejemplares</span></div><div><b>${fmtAgo(o.date)}</b><span>${esc((o.date || '').slice(0, 16))}</span></div><div><b>${me ? fmtKm(distKm(me, o)) : '–'}</b><span>de ti</span></div></div>
-    ${strip(o)}<p>${esc(o.place)}${ents[o.locId] ? ` · <a href="#" data-open="${esc(o.locId)}">ver sitio</a>` : ''}</p>
+    <p id="rrBox" hidden></p>${strip(o)}<p>${esc(o.place)}${ents[o.locId] ? ` · <a href="#" data-open="${esc(o.locId)}">ver sitio</a>` : ''}</p>
     <div class="btns"><button class="btn pri" data-route="${esc(o.id)}">${svg(G.bike, 'ic')} Ruta en bici</button><a class="btn" href="${carLink(o, o.place)}">Cómo llegar</a></div>${parkBox(o)}
     <div class="btns"><button class="btn" data-sp="${esc(o.code)}">Dónde más se ha visto</button></div>`, o);
+  getFreq(o.lat, o.lng).then(f => {
+    const r = rarity(o.sci, f), el = $('rrBox'); if (!r || cardEnt !== o || !el) return;
+    el.hidden = false; el.innerHTML = `<span class="badge ${r[0]}" style="margin:0 4px 0 0;font-size:.9rem">${r[1]}</span> por aquí en ${freqWhen(f)}: ${r[2] >= .01 ? `lo ven en unas ${Math.min(95, Math.round(r[2] * 100))} de cada 100 salidas` : 'lo ven en menos de 1 de cada 100 salidas'}.`;
+  }).catch(() => {});
 }
 function cardCustom(c) {
   openCard(c.name, `${strip(c)}<p class="mut">Sitio tuyo · ${c.type === 'van' ? 'pernocta' : c.type === 'bird' ? 'aves' : 'otro'}${me ? ' · ' + fromMe(c) : ''}</p>
@@ -2441,8 +2506,9 @@ document.addEventListener('click', async ev => {
       const codes = await ebirdGet(`/product/spplist/${encodeURIComponent(d.targets)}`), tax = [];
       for (let i = 0; i < codes.length; i += 100) tax.push(...await ebirdGet(`/ref/taxonomy/ebird?species=${codes.slice(i, i + 100).join(',')}&fmt=json&locale=${cfg.locale}`));
       const sp = tax.filter(x => x.category === 'species');
-      box.innerHTML = `<p class="mut">${sp.length} especies registradas aquí desde siempre</p>` +
-        sp.map(x => `<div class="row">${thumb(x.sciName)}<div class="t" data-sp="${esc(x.speciesCode)}">${esc(x.comName)}<small><i>${esc(x.sciName)}</i></small></div></div>`).join('');
+      box.innerHTML = `<p class="mut">${sp.length} especies registradas aquí desde siempre</p>${freqNote}` +
+        sp.map(x => `<div class="row">${thumb(x.sciName)}<div class="t" data-sp="${esc(x.speciesCode)}">${esc(x.comName)}<small>${rr(x.sciName)}<i>${esc(x.sciName)}</i></small></div></div>`).join('');
+      fillRarity(box, ents[d.targets]);
     } catch (err) { box.textContent = err.message; }
     return;
   }
@@ -2523,6 +2589,7 @@ function openHelp() {
   openCard('Cómo se usa', `<div class="help">
     ${row(lc('#c0392b', G.bird), 'Sitios para ver aves. Cuanto más rojo, más especies se han visto estos días; gris = sin datos recientes.')}
     ${row(lc('#d4a017', G.star), 'Rareza: una especie poco habitual vista hace poco.')}
+    <p><b>Muy común, común, poco común o raro:</b> al lado de cada pájaro, cómo de habitual es verlo <b>en esa zona y en esta época</b>, según lo que han apuntado los observadores en los últimos diez años. Muy común: lo ven en 30 o más de cada 100 salidas. Común: de 6 a 30. Poco común: de 1 a 6. Raro: menos de 1. Es una estimación, y los nocturnos o muy escondidizos salen más raros de lo que son.</p>
     ${row(lc('#7c4dbe', G.bag), 'Lugar de interés: tiendas de comida local, bodegas, artesanía, mercados semanales, pueblos bonitos, museos y miradores con parking al lado.')}
     ${row(lc('#d6336c', G.cal, 1), 'Evento de estos días: ferias, fiestas y momentos especiales de la naturaleza. Desaparece cuando se acaba.')}
     ${row(lc('#1e7d46', G.p, 1), 'La P pequeña en un icono indica que hay un parking a menos de 15 minutos andando donde cabe la autocaravana. Verde: buen candidato. Naranja: seguramente cabe.')}
