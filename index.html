@@ -31,7 +31,8 @@ html{background:#1f3d2b}
 #q::placeholder{color:#ffffffb3}
 #here{position:fixed;z-index:999;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 105px);border:0;border-radius:22px;padding:11px 22px;font-size:1.05rem;background:var(--acc);color:#fff;font-weight:600;box-shadow:0 2px 8px #0005;display:none;cursor:pointer}
 #here.on{display:block}
-.pv{position:fixed;z-index:450;width:0;height:0;pointer-events:none}.pv[hidden]{display:none}.pv i{position:absolute;transform:translate(-50%,-50%);border-radius:50%}.pv i:first-child{border:2.5px dashed #1a73e8}.pv i+i{width:12px;height:12px;background:#1a73e8;border:2px solid #fff}.pv .pvLbl{position:absolute;left:0}
+.pv{position:fixed;z-index:450;width:0;height:0;pointer-events:none}.pv[hidden]{display:none}.pv i{position:absolute;transform:translate(-50%,-50%);border-radius:50%}.pv i:first-child{border:2.5px dashed #1a73e8}/* Centre of the search: a crosshair, so it is not taken for the blue dot of the own position */
+.pv svg{position:absolute;left:-13px;top:-13px;width:26px;height:26px}.pv .pvLbl{position:absolute;left:0}
 .pvLbl{background:#1a73e8;color:#fff;font-weight:700;font-size:.8rem;border-radius:10px;padding:2px 8px;white-space:nowrap;box-shadow:0 1px 4px #0005;transform:translate(-50%,-50%);display:inline-block}
 #chip{position:fixed;z-index:999;left:10px;top:calc(env(safe-area-inset-top) + 110px);background:var(--sp);color:#fff;border-radius:18px;padding:7px 12px;font-weight:600;display:none;gap:8px;align-items:center;box-shadow:0 2px 8px #0005;cursor:pointer}
 #chip.on{display:flex}
@@ -75,7 +76,7 @@ body.placing #cross{display:block}
 </head>
 <body>
 <div id="map"></div>
-<div class="pv" id="pv" hidden><i></i><i></i><span class="pvLbl"></span></div>
+<div class="pv" id="pv" hidden><i></i><svg viewBox="0 0 26 26" fill="none" stroke-linecap="round"><path d="M13 3v7M13 16v7M3 13h7M16 13h7" stroke="#fff" stroke-width="5.500"/><path d="M13 3v7M13 16v7M3 13h7M16 13h7" stroke="#1a73e8" stroke-width="2.500"/></svg><span class="pvLbl"></span></div>
 
 <style>
 .mk{display:grid;place-items:center;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 5px #0007;position:relative}
